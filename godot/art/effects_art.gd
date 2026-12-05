@@ -36,6 +36,21 @@ const GRAVITY := 150.0
 const SEAT_DOTS: Array = [[0.05, 108.0, 152.0, 2.0, 1.6, 1.2, 0.9], [0.15, 115.0, 144.0, 3.0, 2.4, 2.2, 1.6]]
 const SEAT_CLOUD := Vector2(114, 108)
 const SEAT_CANDLE := Vector2(141, 135)
+## How the candles burn ({"full", "stub", "step"}, see `candle_state`): in the big cloud from 8 pixels of wax to 3, one each
+## second; in the small cloud from 5 to 2, one each 0.9 s.
+const SEAT_CANDLE_BURN := {"full": 8, "stub": 3, "step": 1.0}
+const SMALL_CANDLE_BURN := {"full": 5, "stub": 2, "step": 0.9}
+## The seconds that a stub gutters before a new candle is lit, and the second in it that the flame goes out (then it smokes).
+const GUTTER := 1.0
+const GUTTER_OUT := 0.35
+## The lumps of wax that the spent candles leave on the dish: the top left corner of each, from the centre of the dish and
+## its lowest row. One for each spent candle, at most three.
+const LUMPS: Array[Vector2] = [Vector2(-6, -8), Vector2(3, -8), Vector2(-6, -10)]
+const LUMP_INK: Array = [".##.", "#..#", "#..#"]
+const LUMP_WAX: Array = ["....", ".##.", ".#.."]
+const LUMP_SHADE: Array = ["....", "....", "..#."]
+const WAX := Color("#f6ecd2")
+const WAX_SHADE := Color("#e0cfa6")
 const BELL_STARS: Array = [[410.0, 174.0, true], [397.0, 172.0, true], [415.0, 181.0, false]]
 ## The center of the forge fire.
 const FORGE_FIRE := Vector2(396, 75)
@@ -191,7 +206,8 @@ static func _sparkle(ci: CanvasItem, cue: Dictionary, age: float) -> void:
 # ---------------------------------------------------------------- the thought cloud and the flop
 
 ## The cloud with a candle of a penguin that thinks. The seated penguin has a big cloud by the armchair. Another penguin has a
-## small one above its head. The candle burns down while the thinking lasts, and each new spell starts with a new candle.
+## small one above its head. The candle burns down while the thinking lasts, then it gutters and a new one is lit, for as long
+## as the thinking lasts. Each new spell starts with a new candle and no lumps.
 static func _thinking(ci: CanvasItem, penguin: Dictionary, now: float) -> void:
 	var age: float = float(penguin.get("think_age", -1.0))
 	if age < 0.0:
@@ -204,8 +220,8 @@ static func _thinking(ci: CanvasItem, penguin: Dictionary, now: float) -> void:
 			DrawKit.ellipse(ci, x - 8.0, y - 44.0, 0.9, 0.7, CREAM)
 		if age > 0.2:
 			Atlas.draw(ci, "prop/cloud-mini", Vector2(x - 48.0, y - 78.0))
-			var wax: int = maxi(2, 5 - int(floorf((age - 0.2) / 0.9)))
-			candle_in_cloud(ci, x - 28.0, y - 54.0, wax, now + float(penguin.get("number", 0)) * 0.37)
+			var small: Dictionary = candle_state(age - 0.2, SMALL_CANDLE_BURN)
+			candle_in_cloud(ci, x - 28.0, y - 54.0, small, now + float(penguin.get("number", 0)) * 0.37)
 		return
 	for dot: Array in SEAT_DOTS:
 		if age > float(dot[0]):
@@ -213,20 +229,71 @@ static func _thinking(ci: CanvasItem, penguin: Dictionary, now: float) -> void:
 			DrawKit.ellipse(ci, float(dot[1]), float(dot[2]), float(dot[5]), float(dot[6]), CREAM)
 	if age > 0.25:
 		Atlas.draw(ci, "prop/cloud", SEAT_CLOUD)
-		var wax: int = maxi(3, 8 - int(floorf((age - 0.25) / 1.0)))
-		candle_in_cloud(ci, SEAT_CANDLE.x, SEAT_CANDLE.y, wax, now)
+		var seated: Dictionary = candle_state(age - 0.25, SEAT_CANDLE_BURN)
+		candle_in_cloud(ci, SEAT_CANDLE.x, SEAT_CANDLE.y, seated, now)
 
 
-## A candle in a cloud: `x` is the centre of the dish and `base` is its lowest row. The flame flickers.
-static func candle_in_cloud(ci: CanvasItem, x: float, base: float, wax: int, now: float) -> void:
-	var picture: String = "prop/candle/%d" % clampi(wax, 2, 8)
+## The candle `time` seconds after the first one was lit, for a candle that burns as `burn` says ({"full", "stub", "step"}: the
+## wax of a new candle, the wax of the stub, and the seconds of one step of wax). It gives {"wax", "gutter", "lumps"}: the wax
+## of the candle, the seconds since it began to gutter (-1.0 while it burns), and the number of lumps on the dish (the spent
+## candles, at most LUMPS.size()).
+static func candle_state(time: float, burn: Dictionary) -> Dictionary:
+	var full: int = burn["full"]
+	var stub: int = burn["stub"]
+	var step: float = burn["step"]
+	var burning: float = float(full - stub + 1) * step
+	var life: float = burning + GUTTER
+	var t: float = maxf(0.0, time)
+	var spent: int = int(floorf(t / life))
+	var into: float = maxf(0.0, t - float(spent) * life)
+	return {
+		"wax": maxi(stub, full - int(floorf(into / step))),
+		"gutter": into - burning if into >= burning else -1.0,
+		"lumps": mini(LUMPS.size(), spent),
+	}
+
+
+## A candle in a cloud: `x` is the centre of the dish and `base` is its lowest row. `candle` comes from `candle_state`. The
+## flame flickers; a candle that gutters sputters, goes out and smokes. The lumps of the spent candles lie on the dish.
+static func candle_in_cloud(ci: CanvasItem, x: float, base: float, candle: Dictionary, now: float) -> void:
+	var picture: String = "prop/candle/%d" % clampi(int(candle["wax"]), 2, 8)
 	var height: int = Atlas.size_of(picture).y
 	var top: float = base - float(height)
+	var gutter: float = float(candle.get("gutter", -1.0))
 	var f: int = FLICKER[int(floorf(now / 0.11)) % FLICKER.size()]
-	DrawKit.ellipse(ci, x + 0.5, top - 3.0, 5.0 + float(f % 2), 4.5 + float(f % 2), GOLD, 0.28)
-	DrawKit.ellipse(ci, x + 0.5, top - 3.0, 3.5, 3.0, GOLD, 0.25)
+	# a candle that gutters sputters: the smallest flame, there one moment and gone the next, and then it smokes
+	var sputter: bool = gutter >= 0.0 and gutter < GUTTER_OUT
+	var sputter_on: bool = sputter and int(floorf(gutter / 0.07)) % 2 == 0
+	if gutter < 0.0:
+		DrawKit.ellipse(ci, x + 0.5, top - 3.0, 5.0 + float(f % 2), 4.5 + float(f % 2), GOLD, 0.28)
+		DrawKit.ellipse(ci, x + 0.5, top - 3.0, 3.5, 3.0, GOLD, 0.25)
+	elif sputter_on:
+		DrawKit.ellipse(ci, x + 0.5, top - 2.0, 3.0, 2.5, GOLD, 0.2)
 	Atlas.draw(ci, picture, Vector2(x - 7.0, top))
-	Atlas.draw(ci, "flame/%d" % f, Vector2(x - 2.0, top - 6.0))
+	for k in int(candle.get("lumps", 0)):
+		var lump: Vector2 = Vector2(x, base) + LUMPS[k]
+		DrawKit.bitmap(ci, LUMP_INK, lump.x, lump.y, INK)
+		DrawKit.bitmap(ci, LUMP_WAX, lump.x, lump.y, WAX)
+		DrawKit.bitmap(ci, LUMP_SHADE, lump.x, lump.y, WAX_SHADE)
+	if gutter < 0.0:
+		Atlas.draw(ci, "flame/%d" % f, Vector2(x - 2.0, top - 6.0))
+	elif sputter_on:
+		Atlas.draw(ci, "flame/3", Vector2(x - 2.0, top - 6.0))
+	elif not sputter:
+		_wick_smoke(ci, x, top, gutter - GUTTER_OUT)
+
+
+## The thin smoke of a wick that went out `age` seconds ago: three small puffs that rise and grow.
+static func _wick_smoke(ci: CanvasItem, x: float, top: float, age: float) -> void:
+	for i in 3:
+		var a: float = age - float(i) * 0.12
+		if a < 0.0 or a > 0.5:
+			continue
+		var px: float = x + 0.5 + sin(a * 9.0 + float(i)) * 1.2
+		var py: float = top - 2.0 - a * 18.0
+		var r: float = 0.8 + a * 2.2
+		DrawKit.ellipse(ci, px, py, r + 0.6, r * 0.8 + 0.6, STONE_DK)
+		DrawKit.ellipse(ci, px, py, r, r * 0.8, STONE_LT)
 
 
 ## The ring of stars around a penguin that lies on the floor (the flop).

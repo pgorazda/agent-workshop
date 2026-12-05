@@ -87,15 +87,37 @@ func test_the_pictures_the_effects_need_are_in_the_atlas() -> void:
 
 
 func test_the_candle_burns_down_and_each_spell_starts_with_a_new_one() -> void:
-	# The seated penguin: 8 steps of wax, one pixel each second, never under 3. The small cloud: from 5, never under 2.
+	# The seated penguin: from 8 pixels of wax to 3, one each second. The small cloud: from 5 to 2, one each 0.9 s.
 	var waxes: Array[int] = []
-	for age: float in [0.3, 1.3, 2.3, 3.3, 4.3, 5.3, 9.0, 60.0]:
-		waxes.append(maxi(3, 8 - int(floorf((age - 0.25) / 1.0))))
-	assert_eq(waxes, [8, 7, 6, 5, 4, 3, 3, 3])
+	for t: float in [0.05, 1.05, 2.05, 3.05, 4.05, 5.05, 5.95]:
+		waxes.append(int(EffectsArt.candle_state(t, EffectsArt.SEAT_CANDLE_BURN)["wax"]))
+	assert_eq(waxes, [8, 7, 6, 5, 4, 3, 3])
 	var small: Array[int] = []
-	for age: float in [0.3, 1.2, 2.2, 3.2, 4.2, 60.0]:
-		small.append(maxi(2, 5 - int(floorf((age - 0.2) / 0.9))))
-	assert_eq(small, [5, 4, 3, 2, 2, 2])
+	for t: float in [0.05, 0.95, 1.85, 2.75, 3.55]:
+		small.append(int(EffectsArt.candle_state(t, EffectsArt.SMALL_CANDLE_BURN)["wax"]))
+	assert_eq(small, [5, 4, 3, 2, 2])
+	var first: Dictionary = EffectsArt.candle_state(0.0, EffectsArt.SEAT_CANDLE_BURN)
+	assert_eq(first, {"wax": 8, "gutter": -1.0, "lumps": 0}, "a spell starts with a new candle and no lumps")
+	assert_eq(EffectsArt.candle_state(-0.1, EffectsArt.SEAT_CANDLE_BURN), first, "before the cloud shows, it is the new candle")
+
+
+func test_the_stub_gutters_and_a_new_candle_is_lit_for_as_long_as_the_thinking_lasts() -> void:
+	var burn: Dictionary = EffectsArt.SEAT_CANDLE_BURN
+	var life: float = 6.0 + EffectsArt.GUTTER
+	var gutter: Dictionary = EffectsArt.candle_state(6.2, burn)
+	assert_eq(int(gutter["wax"]), 3, "the stub gutters")
+	assert_almost_eq(float(gutter["gutter"]), 0.2, 0.0001)
+	assert_eq(int(gutter["lumps"]), 0)
+	var second: Dictionary = EffectsArt.candle_state(life + 0.05, burn)
+	assert_eq(second, {"wax": 8, "gutter": -1.0, "lumps": 1}, "a new candle, and the spent one left a lump")
+	assert_eq(int(EffectsArt.candle_state(life * 2.0 + 2.05, burn)["wax"]), 6)
+	assert_eq(int(EffectsArt.candle_state(life * 2.0 + 2.05, burn)["lumps"]), 2)
+	assert_eq(int(EffectsArt.candle_state(600.0, burn)["lumps"]), EffectsArt.LUMPS.size(), "never more than three lumps")
+	# the candle never stops: in a long spell the wax keeps changing
+	var seen: Dictionary = {}
+	for k in 70:
+		seen[int(EffectsArt.candle_state(300.0 + float(k) * 0.1, burn)["wax"])] = true
+	assert_eq(seen.size(), 6, "every height from 8 to 3 shows in 7 s, even after five minutes")
 
 
 func test_the_stage_draws_every_kind_of_effect_without_errors() -> void:
