@@ -23,6 +23,15 @@ func _start(tool: String, target: String, id: String, category: String = "exec",
 	_call("tool_start", { "tool": tool, "target": target, "id": id, "category": category }, "a", at)
 
 
+func test_stopping_a_turn_clears_pending_work_and_shows_a_neutral_label() -> void:
+	_start("terminal", "make", "c1")
+	_call("waiting_permission")
+	_call("stopped", { }, "a", 2.0)
+	assert_eq(model.focus_label("a", 2.0), { "text": "stopped", "kind": "normal" })
+	assert_eq(model.lines_of("a")[0]["state"], "STOP")
+	assert_true(model.focus_label("a", 2.0 + LogModel.DONE_LABEL_SECONDS).is_empty())
+
+
 func test_a_call_is_a_line_that_runs_and_then_ends_ok() -> void:
 	_start("Bash", "npm test", "c1")
 	var lines: Array[Dictionary] = model.lines_of("a")

@@ -16,7 +16,7 @@ const LIMIT := 20
 const KEEP_LAST := 6
 
 ## The event types that the rule knows by name. Any other type is "unknown" and can be dropped.
-const KNOWN_TYPES: Array[String] = ["tool_start", "tool_end", "done", "waiting_permission", "thinking", "error", "session_start", "subagent_start", "subagent_end"]
+const KNOWN_TYPES: Array[String] = ["tool_start", "tool_end", "done", "stopped", "waiting_permission", "thinking", "error", "session_start", "subagent_start", "subagent_end"]
 
 
 ## Trims `queue` (an Array of events, the oldest first) in place. Returns the number of events that were dropped.
@@ -45,7 +45,7 @@ static func trim(queue: Array, limit: int = LIMIT, keep_last: int = KEEP_LAST) -
 					units.append([i, pair_end[i]])
 			"tool_end":
 				pass # a part of a pair, or an end with no start: it stays with its start
-			"done":
+			"done", "stopped":
 				pass
 			"waiting_permission":
 				if _is_answered(queue, i):
@@ -77,7 +77,7 @@ static func trim(queue: Array, limit: int = LIMIT, keep_last: int = KEEP_LAST) -
 static func _is_answered(queue: Array, index: int) -> bool:
 	for i in range(index + 1, queue.size()):
 		var later: RefCounted = queue[i]
-		if ["tool_start", "tool_end", "done", "error"].has(later.type):
+		if ["tool_start", "tool_end", "done", "stopped", "error"].has(later.type):
 			return true
 	return false
 

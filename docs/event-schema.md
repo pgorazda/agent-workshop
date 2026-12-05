@@ -19,6 +19,7 @@ Also:
 - `tool_end` with `ok: false` makes the penguin flop.
 - `waiting_permission` sends it to the sign post.
 - `done` starts a celebration.
+- `stopped` ends an interrupted turn without a celebration or a failure animation.
 - Unknown event types are accepted and shown as generic work.
 
 Examples of whole sessions are in [`schema/examples/`](../schema/examples/). They are made up, from the documented formats of each agent.
