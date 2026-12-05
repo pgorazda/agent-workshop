@@ -33,7 +33,10 @@ In OpenCode 2, the plugin subscribes to public events for its location. It repor
 
 ## Pi
 
-- Live, any mode: copy [`adapters/pi/arena.ts`](../adapters/pi/arena.ts) to `~/.pi/agent/extensions/arena.ts`, or try it once with `pi -e ./adapters/pi/arena.ts`.
+- Live, any mode: Pi loads [`adapters/pi/arena.ts`](../adapters/pi/arena.ts) automatically when you copy or symlink it to one of these locations:
+  - **All projects:** `~/.pi/agent/extensions/arena.ts`.
+  - **One project:** `.pi/extensions/arena.ts` under that project's root. Pi loads it only after you trust the project.
+- Choose one location to avoid loading the extension twice. Restart Pi or run `/reload` after installing it. To try it once without installing it, run `pi -e ./adapters/pi/arena.ts` from the Agent Workshop repository root.
 - No install, JSON mode: pipe Pi's event stream through the bridge. `--tee` keeps Pi's own output visible.
 
   ```bash
@@ -72,7 +75,7 @@ Avoid `--host 0.0.0.0`. The bridge has no authentication: anyone who can reach t
 ## Known limits
 
 - Claude Code hook payloads do not say which subagent made a call. Subagent work shows as a helper penguin that looks busy, not as that subagent's real calls. OpenCode and Hermes report subagent sessions, so their subagents show their real work.
-- The Pi (`@mariozechner/pi-coding-agent` 0.73.1) and Hermes (`hermes-agent` 0.19.0) paths are tested with made-up events only.
+- The Pi extension is tested with fixtures and has been manually verified in a live session with Pi 1.8.0 (`@earendil-works/pi-coding-agent`). The Pi JSON pipe (`@mariozechner/pi-coding-agent` 0.73.1) and the Hermes hook (`hermes-agent` 0.19.0) are tested with made-up events only.
 - Hermes: the hook payload carries whole tool outputs, so the bridge accepts up to 10 MB per post and forwards only a few fields. Approval prompts carry no session id and are attributed to the session seen last, which can be wrong when several Hermes sessions run at once. Hermes sends a subagent's tool calls with the child session id; this is read from the source and not yet confirmed on a live run. `pre_llm_call` is not used because it carries the whole conversation; "thinking" comes from the first API call of each turn.
 - OpenCode: `permission.asked` and `permission.v2.asked` are the permission signals. Only the kind of permission (for example `bash` or `edit`) is sent, not its patterns. `question.asked` is not used: the `question` tool already sends the penguin to the sign post.
 - OpenCode 1.19.6's `session.next.*` runtime has no idle event. A turn ends with a step that called no local tool, or with a step that failed. A shell command typed by the user (`!`) in that runtime ends without a "turn complete".

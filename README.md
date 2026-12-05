@@ -90,7 +90,8 @@ One bridge can serve several agents and several apps at once: every app receives
 |---|---|
 | Event schema v1, the bridge (Rust, one binary per system), and the adapters for Claude Code, OpenCode, Pi and Hermes | Done and tested |
 | OpenCode plugin | Live tool events verified with OpenCode 2.4.5. The 1.19.6 adapter path is tested with fixtures |
-| Pi extension, Hermes hook script | Tested with fixtures. Not yet run inside Pi or Hermes |
+| Pi extension | Tested with fixtures and manually verified in Pi |
+| Hermes hook script | Tested with fixtures. Not yet run inside Hermes |
 | The app (Godot): live sessions, arenas, sound, seven demo scenes | Done for desktop. Only the Windows x86_64 app was run on real hardware. Not done: signing, tablets and phones |
 
 Known limits of the adapters are in [docs/adapters.md](docs/adapters.md#known-limits).
