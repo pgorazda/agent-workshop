@@ -24,9 +24,9 @@
 // The editor is found as in the other tools (GODOT, or the copy of get-godot.mjs).
 
 import { createHash } from 'node:crypto';
-import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { spawnSync } from 'node:child_process';
@@ -95,6 +95,8 @@ export const WEB = {
   preset: 'Web',
   file: 'index.html',
   templates: ['web_nothreads_release.zip', 'web_nothreads_debug.zip'],
+  // Files of godot/ that are copied next to index.html after the export: the key panel, which the preset loads (html/head_include).
+  extras: ['web/keys.js'],
 };
 
 /** Files that every platform needs. */
@@ -247,6 +249,7 @@ export function exportPlatform(name, { godot = resolveGodot(), outDir = join(GOD
   const output = run(godot, ['--headless', '--path', GODOT_DIR, debug ? '--export-debug' : '--export-release', spec.preset, path], `The export of ${name}`);
   if (/^(ERROR|SCRIPT ERROR)/m.test(output)) throw new Error(`The export of ${name} printed errors:\n${output}`);
   if (!existsSync(path)) throw new Error(`The export of ${name} wrote no file:\n${output}`);
+  for (const extra of spec.extras ?? []) copyFileSync(join(GODOT_DIR, extra), join(folder, basename(extra)));
   return { path, bytes: statSync(path).size, output, files: readdirSync(folder) };
 }
 
