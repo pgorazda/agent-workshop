@@ -1,8 +1,16 @@
 # Agent Workshop
 
+[![CI](https://github.com/pgorazda/agent-workshop/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pgorazda/agent-workshop/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/pgorazda/agent-workshop?include_prereleases&sort=semver)](https://github.com/pgorazda/agent-workshop/releases/latest)
+[![Web demo](https://github.com/pgorazda/agent-workshop/actions/workflows/pages.yml/badge.svg)](https://pgorazda.github.io/agent-workshop/)
+[![Code: MIT](https://img.shields.io/badge/code-MIT-blue)](LICENSE)
+[![Godot 4.7](https://img.shields.io/badge/Godot-4.7-478cbf?logo=godotengine&logoColor=white)](godot/README.md)
+
 [Polski](README.pl.md)
 
 Watch AI coding agents work as penguins in a pixel-art workshop.
+
+**▶ [Try it in your browser](https://pgorazda.github.io/agent-workshop/)**: the made-up demo scenes, with no download and no agent.
 
 ![The Godot client: an agent thinks, uses the forge with a helper, waits for approval and completes its turn](docs/images/agent-workshop.gif)
 
@@ -21,6 +29,8 @@ Agent Workshop is an independent project. It is not made, endorsed or sponsored 
 | Build from source or change the code | [Build and develop](#build-and-develop) |
 
 ## Try the app
+
+No download needed to look around: [play the demo scenes in your browser](https://pgorazda.github.io/agent-workshop/).
 
 1. Download the app for your system from the [latest release](https://github.com/pgorazda/agent-workshop/releases/latest) (`agent-workshop-<version>-<system>`) and unpack it.
 2. Start it. The apps are not signed: on macOS right-click the app and choose Open, on Windows choose "More info" and then "Run anyway" in SmartScreen.

@@ -1,8 +1,16 @@
 # Agent Workshop
 
+[![CI](https://github.com/pgorazda/agent-workshop/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pgorazda/agent-workshop/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/pgorazda/agent-workshop?include_prereleases&sort=semver)](https://github.com/pgorazda/agent-workshop/releases/latest)
+[![Web demo](https://github.com/pgorazda/agent-workshop/actions/workflows/pages.yml/badge.svg)](https://pgorazda.github.io/agent-workshop/)
+[![Code: MIT](https://img.shields.io/badge/code-MIT-blue)](LICENSE)
+[![Godot 4.7](https://img.shields.io/badge/Godot-4.7-478cbf?logo=godotengine&logoColor=white)](godot/README.md)
+
 > To jest tłumaczenie pliku [README.md](README.md). Jeśli wersje się różnią, obowiązuje wersja angielska. Dokumenty w `docs/` i plik `CONTRIBUTING.md` są tylko po angielsku.
 
 Obserwuj, jak agenci programistyczni AI pracują jako pingwiny w pikselartowym warsztacie.
+
+**▶ [Wypróbuj w przeglądarce](https://pgorazda.github.io/agent-workshop/)**: zmyślone sceny demo, bez pobierania i bez agenta.
 
 ![Aplikacja Godot: agent myśli, używa kuźni z pomocnikiem, czeka na zgodę i kończy turę](docs/images/agent-workshop.gif)
 
@@ -21,6 +29,8 @@ Ten projekt powstał głównie dla zabawy. To sposób, by oglądać pracę agent
 | Zbudować ze źródeł lub zmieniać kod | [Budowanie i rozwój](#budowanie-i-rozwój) |
 
 ## Wypróbuj aplikację
+
+Bez pobierania: [obejrzyj sceny demo w przeglądarce](https://pgorazda.github.io/agent-workshop/).
 
 1. Pobierz aplikację dla swojego systemu z [najnowszego wydania](https://github.com/pgorazda/agent-workshop/releases/latest) (`agent-workshop-<wersja>-<system>`) i rozpakuj ją.
 2. Uruchom ją. Aplikacje nie są podpisane: na macOS kliknij ją prawym przyciskiem i wybierz Otwórz, w Windows w SmartScreen wybierz "Więcej informacji", a potem "Uruchom mimo to".
