@@ -130,8 +130,8 @@ func note_event(event: RefCounted, key: String, now: float) -> void:
 			_wait(a, event, now)
 		"thinking":
 			_thinking(a)
-		"done":
-			_done(a, now)
+		"done", "stopped":
+			_finish_turn(a, now, event.type == "stopped")
 		"error":
 			_error(a, event)
 		"session_start", "subagent_start", "subagent_end":
@@ -149,7 +149,7 @@ func _tool_start(a: Dictionary, event: RefCounted, now: float) -> void:
 		_thinking(a)
 		return
 	_close_thinking(a)
-	if int(a["turn_calls"]) == 0 and a["state"] == "DONE":
+	if int(a["turn_calls"]) == 0 and a["state"] in ["DONE", "STOP"]:
 		a["turn_start"] = now
 	var icon: String = str(ICONS.get(category, "other"))
 	var line: Dictionary = _line(icon, event.tool, event.target, "run", event.id)
@@ -216,21 +216,27 @@ func _thinking(a: Dictionary) -> void:
 	a["tool"] = ""
 
 
-func _done(a: Dictionary, now: float) -> void:
+func _finish_turn(a: Dictionary, now: float, stopped: bool) -> void:
 	_end_wait(a)
 	_close_thinking(a)
+	if stopped:
+		for entry: Dictionary in a["lines"]:
+			if entry["state"] == "run":
+				entry["state"] = "STOP"
 	var seconds: int = int(roundf(now - float(a["turn_start"])))
 	var helpers: int = int(a["turn_helpers"])
 	var detail: String = "%d call%s" % [int(a["turn_calls"]), "" if int(a["turn_calls"]) == 1 else "s"]
 	if helpers > 0:
 		detail += "  ·  %d helper%s" % [helpers, "" if helpers == 1 else "s"]
 	detail += "  ·  %d s" % seconds
-	var line: Dictionary = _line("star", "", "Turn complete", "", "")
+	var icon: String = "" if stopped else "star"
+	var summary: String = "Stopped" if stopped else "Turn complete"
+	var line: Dictionary = _line(icon, "", summary, "", "")
 	line["detail"] = detail
 	_push(a, line)
-	a["state"] = "DONE"
-	a["icon"] = "star"
-	a["target"] = "turn complete"
+	a["state"] = "STOP" if stopped else "DONE"
+	a["icon"] = icon
+	a["target"] = summary.to_lower()
 	a["tool"] = ""
 	a["turn_calls"] = 0
 	a["turn_helpers"] = 0
@@ -421,11 +427,11 @@ func focus_label(key: String, now: float) -> Dictionary:
 			return { "text": "✗ %s" % (detail if detail != "" else "failed"), "kind": "fail" }
 		"WAIT":
 			return { "text": "needs approval", "kind": "wait" }
-		"DONE":
-			# _done sets turn_start to the completion time. Later helper events do not extend the label.
+		"DONE", "STOP":
+			# Later helper events do not extend the label.
 			if now - float(a["turn_start"]) >= DONE_LABEL_SECONDS:
 				return { }
-			return { "text": "turn complete", "kind": "done" }
+			return { "text": str(a["target"]), "kind": "done" if a["state"] == "DONE" else "normal" }
 	return { "text": str(a["target"]), "kind": "normal" }
 
 

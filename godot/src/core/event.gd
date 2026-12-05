@@ -28,6 +28,7 @@ const KNOWN_TYPES: Array[String] = [
 	"waiting_permission",
 	"error",
 	"done",
+	"stopped",
 ]
 
 const SCHEMA_VERSION := 1

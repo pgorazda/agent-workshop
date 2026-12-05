@@ -49,11 +49,18 @@ In this repository, Pi loads [`.pi/extensions/arena.ts`](../.pi/extensions/arena
 
 ## Hermes Agent
 
-Hermes can run shell commands on its lifecycle events, with a payload much like Claude Code's.
+**Tested versions:** With Hermes Agent **0.23.6**, the bridge received `tool_start` and `tool_end` events from a live session using the hook installed in the user's home directory. Version **0.19.0** is covered by fixture tests only.
 
-1. Copy [`adapters/hermes/arena-hook.sh`](../adapters/hermes/arena-hook.sh) to `~/.hermes/hooks/arena-hook.sh` and keep it executable.
-2. Merge the `hooks:` block from [`adapters/hermes/config.example.yaml`](../adapters/hermes/config.example.yaml) into `~/.hermes/config.yaml`.
-3. Hermes asks for consent the first time it sees each hook. For a non-interactive run, start it with `--accept-hooks` (or set `HERMES_ACCEPT_HOOKS=1`).
+1. For all projects using the default Hermes profile, run these commands from the Agent Workshop repository root (requires `sh` and `curl`):
+
+   ```sh
+   mkdir -p "$HOME/.hermes/hooks"
+   install -m 755 adapters/hermes/arena-hook.sh "$HOME/.hermes/hooks/arena-hook.sh"
+   ```
+
+2. Run `hermes config path` to confirm the default profile uses `~/.hermes/config.yaml`. Merge the entries from [`adapters/hermes/config.example.yaml`](../adapters/hermes/config.example.yaml) into that file. If it already has a `hooks:` block, append the commands under the matching event names; keep existing hooks.
+3. Start a new interactive Hermes session from any project and approve the `~/.hermes/hooks/arena-hook.sh` commands when prompted. Run `hermes hooks list` to check that all nine entries are `allowed`.
+4. To check delivery, start the bridge and the app, then ask Hermes to read a file. The penguin should visit the read station. The script exits successfully even if the bridge is offline, so its exit status alone does not confirm delivery.
 
 Hermes runs hooks synchronously and without a shell, so the forwarder is a script that exits 0 within a second whatever happens. It covers tool calls and failures, approval prompts (the sign post), subagents (helper penguins), and turn start and end.
 
@@ -79,7 +86,7 @@ Avoid `--host 0.0.0.0`. The bridge has no authentication: anyone who can reach t
 ## Known limits
 
 - Claude Code hook payloads do not say which subagent made a call. Subagent work shows as a helper penguin that looks busy, not as that subagent's real calls. OpenCode and Hermes report subagent sessions, so their subagents show their real work.
-- The Pi extension is tested with fixtures and has been manually verified in a live session with Pi 1.8.0 (`@earendil-works/pi-coding-agent`). The Pi JSON pipe (`@mariozechner/pi-coding-agent` 0.73.1) and the Hermes hook (`hermes-agent` 0.19.0) are tested with made-up events only.
+- The Pi extension is tested with fixtures and has been manually verified in a live session with Pi 1.8.0 (`@earendil-works/pi-coding-agent`). The Pi JSON pipe (`@mariozechner/pi-coding-agent` 0.73.1) is tested with made-up events only.
 - Hermes: the hook payload carries whole tool outputs, so the bridge accepts up to 10 MB per post and forwards only a few fields. Approval prompts carry no session id and are attributed to the session seen last, which can be wrong when several Hermes sessions run at once. Hermes sends a subagent's tool calls with the child session id; this is read from the source and not yet confirmed on a live run. `pre_llm_call` is not used because it carries the whole conversation; "thinking" comes from the first API call of each turn.
 - OpenCode: `permission.asked` and `permission.v2.asked` are the permission signals. Only the kind of permission (for example `bash` or `edit`) is sent, not its patterns. `question.asked` is not used: the `question` tool already sends the penguin to the sign post.
 - OpenCode 1.19.6's `session.next.*` runtime has no idle event. A turn ends with a step that called no local tool, or with a step that failed. A shell command typed by the user (`!`) in that runtime ends without a "turn complete".

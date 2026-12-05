@@ -228,7 +228,7 @@ func _take_events(world: RefCounted) -> void:
 			queue.pop_front()
 			continue
 		if _can_take():
-			if _exit_first(world):
+			if not (_asking and next_event.type == "stopped") and _exit_first(world):
 				return
 			var event: RefCounted = queue.pop_front()
 			_consume(event, world)
@@ -293,6 +293,12 @@ func _consume(event: RefCounted, world: RefCounted) -> void:
 			_start_think(world)
 		"done":
 			_start_done(world)
+		"stopped":
+			_drop_call(world, "")
+			_release_station(world)
+			_segs.clear()
+			target = "stopped"
+			status = "STOP"
 		"error":
 			_flop_here(world, false)
 		"session_start", "subagent_start", "subagent_end":

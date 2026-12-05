@@ -19,7 +19,7 @@ pub const CATEGORIES: [&str; 9] = [
     "other",
 ];
 
-pub const EVENT_TYPES: [&str; 9] = [
+pub const EVENT_TYPES: [&str; 10] = [
     "session_start",
     "tool_start",
     "tool_end",
@@ -29,6 +29,7 @@ pub const EVENT_TYPES: [&str; 9] = [
     "waiting_permission",
     "error",
     "done",
+    "stopped",
 ];
 
 const MAX_TARGET: usize = 120;

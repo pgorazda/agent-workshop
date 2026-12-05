@@ -15,7 +15,7 @@
 //! post_tool_call            tool_end     (extra.status "ok" | "error" | "blocked", extra.error_message)
 //! pre_approval_request      waiting_permission
 //! subagent_start / _stop    helper penguin (extra.child_session_id; session_id is the parent session)
-//! on_session_end            done, or error when extra.completed == false
+//! on_session_end            done, stopped if interrupted, or error if otherwise incomplete
 //! api_request_error         error
 //! ```
 //!
@@ -195,13 +195,10 @@ impl HermesAdapter {
                 if ctx.agent != "main" {
                     return Vec::new(); // a subagent ends with subagent_stop
                 }
-                if get(extra, "completed") == Some(&Value::Bool(false)) {
-                    let message = if truthy(get(extra, "interrupted")) {
-                        "interrupted"
-                    } else {
-                        "incomplete"
-                    };
-                    vec![Value::Object(with_str(ev("error"), "message", Some(message)))]
+                if get(extra, "interrupted") == Some(&Value::Bool(true)) {
+                    vec![Value::Object(ev("stopped"))]
+                } else if get(extra, "completed") == Some(&Value::Bool(false)) {
+                    vec![Value::Object(with_str(ev("error"), "message", Some("incomplete")))]
                 } else {
                     vec![Value::Object(ev("done"))]
                 }
@@ -342,7 +339,7 @@ mod tests {
     }
 
     #[test]
-    fn only_the_first_api_call_means_thinking_and_interrupted_turns_are_errors() {
+    fn only_the_first_api_call_means_thinking_and_stopping_is_not_failure() {
         let mut adapter = HermesAdapter::new();
         let mut hook = |name: &str, extra: Value| {
             adapter.from_hook(&json!({"hook_event_name": name, "session_id": "s", "extra": extra}))
@@ -352,10 +349,7 @@ mod tests {
         assert_eq!(hook("pre_api_request", json!({})).len(), 0);
         assert_eq!(hook("on_session_end", json!({"completed": true}))[0]["type"], "done");
         let interrupted = hook("on_session_end", json!({"completed": false, "interrupted": true})).remove(0);
-        assert_eq!(
-            (&interrupted["type"], &interrupted["message"]),
-            (&json!("error"), &json!("interrupted"))
-        );
+        assert_eq!(interrupted["type"], "stopped");
         assert_eq!(
             hook("on_session_end", json!({"completed": false}))[0]["message"],
             "incomplete"
