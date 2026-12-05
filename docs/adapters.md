@@ -27,11 +27,15 @@ agent-workshop-bridge replay session.jsonl --speed 4
 
 **Tested versions:** OpenCode **2.4.5** loaded the plugin in a live session, and the bridge received the start and end of a `read` call. OpenCode **1.19.6** is covered by fixture tests only.
 
+In this repository, OpenCode loads [`.opencode/plugins/arena.js`](../.opencode/plugins/arena.js) automatically.
+
 Copy [`adapters/opencode/arena.js`](../adapters/opencode/arena.js) to `.opencode/plugins/arena.js` in your project, or to `~/.config/opencode/plugins/` for all projects. No SDK package or config entry is required.
 
 In OpenCode 2, the plugin subscribes to public events for its location. It reports sessions, tool calls, permission prompts, shell commands and turn outcomes. In OpenCode 1.19.6, the same file uses the `event` hook for both the message runtime and the `session.next.*` runtime. Older versions that send `permission.updated` are not supported.
 
 ## Pi
+
+In this repository, Pi loads [`.pi/extensions/arena.ts`](../.pi/extensions/arena.ts) automatically once you trust the project. No separate install is needed.
 
 - Live, any mode: Pi loads [`adapters/pi/arena.ts`](../adapters/pi/arena.ts) automatically when you copy or symlink it to one of these locations:
   - **All projects:** `~/.pi/agent/extensions/arena.ts`.

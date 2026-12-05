@@ -42,7 +42,7 @@ On macOS, run `xattr -d com.apple.quarantine agent-workshop-bridge` once after y
 
 **3. Connect your agent.** Pick one in [docs/adapters.md](docs/adapters.md): Claude Code (hooks), OpenCode (plugin), Pi (extension, or a JSON pipe) or Hermes Agent (hook script). Each takes one file copy or one config merge.
 
-To try it fast with Claude Code, start Claude Code in this repository's folder. The hooks are already in `.claude/settings.json`, so you skip step 3.
+To try it in this repository, skip step 3 and start Claude Code, OpenCode, or Pi from the repository root. The Claude Code hooks (`.claude/settings.json`), OpenCode plugin (`.opencode/plugins/arena.js`), and Pi extension (`.pi/extensions/arena.ts`) are already installed for this folder. Trust the project if your agent asks.
 
 The agent can run on another machine, for example over SSH. All the setups (one machine, a shared bridge, a remote agent, a team wall display, a container) are in [docs/deployments.md](docs/deployments.md).
 
