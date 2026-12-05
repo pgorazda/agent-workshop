@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { GODOT_DIR, pinnedVersion } from './godot-path.mjs';
 import {
-  COMMON_TEMPLATES, PLATFORMS, TEMPLATE_ARCHIVES, archiveFor, missingTemplates, neededTemplates, parseArgs, platformsFor, safeJoin,
+  COMMON_TEMPLATES, PLATFORMS, TEMPLATE_ARCHIVES, WEB, archiveFor, missingTemplates, neededTemplates, parseArgs, platformsFor, safeJoin,
   sha512OfFile, templatesDir, templatesUrl, verifyArchive, versionTextMatches,
 } from './export.mjs';
 
@@ -59,10 +59,20 @@ function files(folder, base = folder) {
   return out;
 }
 
-test('there is one preset for each desktop platform, named as the tool expects', () => {
+test('there is one preset for each desktop platform and one for the web, named as the tool expects', () => {
   const list = presets();
-  assert.deepEqual(list.map((p) => p.name).sort(), Object.values(PLATFORMS).map((p) => p.preset).sort());
-  assert.deepEqual(list.map((p) => p.platform).sort(), ['Linux', 'Linux', 'Windows Desktop', 'Windows Desktop', 'macOS']);
+  assert.deepEqual(list.map((p) => p.name).sort(), [...Object.values(PLATFORMS).map((p) => p.preset), WEB.preset].sort());
+  assert.deepEqual(list.map((p) => p.platform).sort(), ['Linux', 'Linux', 'Web', 'Windows Desktop', 'Windows Desktop', 'macOS']);
+});
+
+test('the web preset needs no threads, so a static host can serve it without cross-origin isolation headers', () => {
+  const web = presets().find((p) => p.name === WEB.preset);
+  assert.equal(web.options['variant/thread_support'], 'false');
+  assert.equal(web.options['variant/extensions_support'], 'false');
+  assert.ok(WEB.templates.every((t) => t.startsWith('web_nothreads_')), 'the templates without threads');
+  assert.deepEqual(platformsFor('web'), ['web']);
+  assert.deepEqual(neededTemplates(['web']), [...COMMON_TEMPLATES, ...WEB.templates]);
+  assert.ok(!platformsFor('all').includes('web'), 'the release apps do not include the web page');
 });
 
 test('each preset builds for the architecture that its platform entry names, and macOS is universal', () => {

@@ -31,6 +31,28 @@ func test_log_events_flag_and_unknown_arguments() -> void:
 	assert_eq(options.warnings.size(), 1)
 
 
+func test_no_bridge_flag() -> void:
+	assert_false(Options.parse(PackedStringArray()).no_bridge)
+	var options: RefCounted = Options.parse(PackedStringArray(["--no-bridge"]))
+	assert_true(options.no_bridge)
+	assert_eq(options.warnings.size(), 0)
+
+
+func test_the_web_page_plays_a_scene_and_never_reads_the_bridge() -> void:
+	assert_eq(Options.web_args(""), PackedStringArray(["--no-bridge", "--demo=" + Options.WEB_SCENE]))
+	assert_eq(Options.web_args("?demo=session&speed=2"), PackedStringArray(["--no-bridge", "--speed=2", "--demo=session"]))
+	var options: RefCounted = Options.parse(Options.web_args("?demo=tour"))
+	assert_true(options.no_bridge)
+	assert_eq(options.demo, "tour")
+	assert_eq(options.warnings.size(), 0)
+
+
+func test_the_web_address_cannot_set_other_options() -> void:
+	var args: PackedStringArray = Options.web_args("?bridge=ws://evil.test/ws&start-bridge=x&timeline=user://a&demo=../x&speed=2%26a&sound=on")
+	assert_eq(args, PackedStringArray(["--no-bridge", "--demo=" + Options.WEB_SCENE]))
+	assert_eq(Options.web_args("?demo&speed=&x=1"), PackedStringArray(["--no-bridge", "--demo=" + Options.WEB_SCENE]))
+
+
 func test_the_options_of_the_live_room() -> void:
 	var options: RefCounted = Options.parse(PackedStringArray(["--demo=session", "--speed=2", "--paused", "--clean", "--at=12.5", "--limit=5", "--unfocused-fps=15", "--reduced-motion"]))
 	assert_eq(options.demo, "session")

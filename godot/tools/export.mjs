@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Exports the Godot client as an app for Windows, Linux or macOS. The apps are NOT signed or notarized.
+// Exports the Godot client as an app for Windows, Linux or macOS, or as a web page of the demo scenes. The apps are NOT signed or notarized.
 //
 //   cd godot
 //   node tools/export.mjs --templates-only            # only get the export templates (about 1.3 GB download)
@@ -9,6 +9,7 @@
 //   node tools/export.mjs --platform windows-arm64    # out/export/windows-arm64/agent-workshop.exe
 //   node tools/export.mjs --platform linux-arm64      # out/export/linux-arm64/agent-workshop
 //   node tools/export.mjs --platform all              # all five
+//   node tools/export.mjs --platform web              # out/export/web/index.html (the demo scenes in a browser, not a release app)
 //   options: --out <folder>  (default: out/export)   --debug  (a debug export instead of a release export)
 //
 // Export templates: the tool downloads the official archive `Godot_v<version>_export_templates.tpz` from godotengine.org, checks its
@@ -85,6 +86,17 @@ export const PLATFORMS = {
   },
 };
 
+/**
+ * The web build: the demo scenes in a browser, with no bridge (see `Options.for_web`). It is not one of the release apps, so
+ * `--platform all` and package.mjs leave it out. The templates have no thread support: the page then needs no cross-origin isolation
+ * headers (COOP/COEP), so a plain static host such as GitHub Pages can serve it. The folder holds `index.html` and its files.
+ */
+export const WEB = {
+  preset: 'Web',
+  file: 'index.html',
+  templates: ['web_nothreads_release.zip', 'web_nothreads_debug.zip'],
+};
+
 /** Files that every platform needs. */
 export const COMMON_TEMPLATES = ['version.txt', 'icudt_godot.dat'];
 
@@ -111,13 +123,19 @@ export function templatesDir(version = pinnedVersion(), { platform = process.pla
 
 export function platformsFor(name) {
   if (name === 'all') return Object.keys(PLATFORMS);
-  if (!PLATFORMS[name]) throw new Error(`Unknown platform "${name}". Use ${Object.keys(PLATFORMS).join(', ')} or all.`);
+  if (name === 'web') return ['web'];
+  if (!PLATFORMS[name]) throw new Error(`Unknown platform "${name}". Use ${Object.keys(PLATFORMS).join(', ')}, all or web.`);
   return [name];
+}
+
+/** The export of a name of platformsFor: one of PLATFORMS, or WEB. */
+export function specFor(name) {
+  return name === 'web' ? WEB : PLATFORMS[name];
 }
 
 /** The template files that the given platforms need, with the common ones. */
 export function neededTemplates(names) {
-  return [...COMMON_TEMPLATES, ...names.flatMap((name) => PLATFORMS[name].templates)];
+  return [...COMMON_TEMPLATES, ...names.flatMap((name) => specFor(name).templates)];
 }
 
 /** The files of `needed` that are not in `folder` (or are empty). */
@@ -220,7 +238,7 @@ function run(godot, args, label) {
 
 /** Exports one platform. Returns { path, bytes, output }. */
 export function exportPlatform(name, { godot = resolveGodot(), outDir = join(GODOT_DIR, 'out', 'export'), debug = false, log = console.log } = {}) {
-  const spec = PLATFORMS[name];
+  const spec = specFor(name);
   const folder = join(outDir, name);
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(folder, { recursive: true });
@@ -243,7 +261,7 @@ export function parseArgs(argv) {
     else if (arg === '--templates-only') options.templatesOnly = true;
     else throw new Error(`Unknown option: ${arg}`);
   }
-  if (!options.platform && !options.templatesOnly) throw new Error('Give --platform windows|windows-arm64|linux|linux-arm64|macos|all, or --templates-only.');
+  if (!options.platform && !options.templatesOnly) throw new Error('Give --platform windows|windows-arm64|linux|linux-arm64|macos|all|web, or --templates-only.');
   return options;
 }
 

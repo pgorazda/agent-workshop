@@ -1,0 +1,82 @@
+# Publishes the web page of the demo scenes on GitHub Pages: the Godot client exported for the web, with no bridge. It plays the
+# made-up scenes of godot/demo/ only. See "Build the apps and release" in CONTRIBUTING.md.
+#
+# It runs when a release is published (not a pre-release), so the page always shows a released version, and on "Run workflow".
+#
+# Set up once, by the maintainer:
+#   * Settings > Pages > Build and deployment > Source: "GitHub Actions".
+#   * Settings > Environments > github-pages > Deployment branches and tags: add the tag rule "v*". A release runs at its tag, and
+#     the environment allows only main at first.
+
+name: Pages
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Export the web page
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Cache the Godot editor
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: godot/.editor
+          key: godot-editor-${{ runner.os }}-${{ hashFiles('godot/GODOT_VERSION', 'godot/tools/get-godot.mjs') }}
+      # The export templates are about 1.3 GB to download. This cache holds the web templates only, so it has a key of its own: the
+      # release workflow caches the templates of the five apps. Change the "-v1" if the cached files are wrong.
+      - name: Cache the web export templates
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/share/godot/export_templates
+          key: godot-templates-web-${{ runner.os }}-${{ hashFiles('godot/GODOT_VERSION') }}-v1
+      - run: node tools/get-godot.mjs
+        working-directory: godot
+      - name: Export the web page
+        run: node tools/export.mjs --platform web
+        working-directory: godot
+      - name: The page has its files
+        working-directory: godot/out/export/web
+        run: |
+          for file in index.html index.js index.wasm index.pck; do
+            if [ ! -s "$file" ]; then
+              echo "::error::The web export has no $file."
+              exit 1
+            fi
+          done
+          ls -l
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: godot/out/export/web
+
+  deploy:
+    name: Publish on GitHub Pages
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

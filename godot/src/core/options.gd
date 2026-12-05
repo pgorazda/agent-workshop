@@ -26,6 +26,9 @@ var bridge_path: String = ""
 var log_events: bool = false
 ## The name of a scene in `res://demo/` to play instead of reading the bridge ("" for the bridge).
 var demo: String = ""
+## Never read the bridge: the client plays the scenes only, and the scene menu has no line for the bridge. The web page sets it, because a
+## page on a web host cannot reach a bridge on the visitor's machine.
+var no_bridge: bool = false
 ## The path of a timeline file to play (for example one in `user://`). It wins over `demo`.
 var timeline: String = ""
 ## The speed of the simulation: 1.0 is real time.
@@ -125,6 +128,8 @@ static func parse(args: PackedStringArray) -> RefCounted:
 			options.log_events = true
 		elif arg.begins_with("--demo="):
 			options.demo = arg.trim_prefix("--demo=")
+		elif arg == "--no-bridge":
+			options.no_bridge = true
 		elif arg.begins_with("--timeline="):
 			options.timeline = arg.trim_prefix("--timeline=")
 		elif arg.begins_with("--speed="):
@@ -231,6 +236,43 @@ static func parse(args: PackedStringArray) -> RefCounted:
 		else:
 			options.warnings.append("Ignored unknown argument: %s" % arg)
 	return options
+
+
+## The scene that the web page plays when its address names none.
+const WEB_SCENE := "many"
+## The keys of the web page's address that become arguments: `?demo=session&speed=2`. Nothing else is read from the address.
+const WEB_KEYS: Array[String] = ["demo", "speed"]
+
+
+## The arguments of the client: the ones after `--` on the command line, or on the web, the ones of the page's address (`web_args`).
+static func user_args() -> PackedStringArray:
+	if OS.has_feature("web"):
+		return web_args(str(JavaScriptBridge.eval("window.location.search", true)))
+	return OS.get_cmdline_user_args()
+
+
+## The arguments of the web page from the query of its address ("?demo=session&speed=2"). The page never reads the bridge, and it plays
+## `WEB_SCENE` when the address names no scene. A key that is not in `WEB_KEYS` is left out, and a value may hold letters, digits, `.`,
+## `-` and `_` only, so an address cannot set any other option.
+static func web_args(query: String) -> PackedStringArray:
+	var args: PackedStringArray = ["--no-bridge"]
+	var demo_name: String = WEB_SCENE
+	for pair in query.trim_prefix("?").split("&", false):
+		var key: String = pair.get_slice("=", 0)
+		var value: String = pair.trim_prefix(key + "=").uri_decode() if pair.contains("=") else ""
+		if not WEB_KEYS.has(key) or value == "" or not _is_plain(value):
+			continue
+		if key == "demo":
+			demo_name = value
+		else:
+			args.append("--%s=%s" % [key, value])
+	args.append("--demo=" + demo_name)
+	return args
+
+
+static func _is_plain(value: String) -> bool:
+	var pattern := RegEx.create_from_string("^[A-Za-z0-9._-]+$")
+	return pattern.search(value) != null
 
 
 ## "7,22.5,40" as a list of seconds. Items that are not numbers, or are below 0, are left out.
