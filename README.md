@@ -92,7 +92,7 @@ One bridge can serve several agents and several apps at once: every app receives
 | OpenCode plugin | Live tool events verified with OpenCode 2.4.5. The 1.19.6 adapter path is tested with fixtures |
 | Pi extension | Tested with fixtures and manually verified in Pi |
 | Hermes hook script | Verified live with Hermes Agent 0.23.6 (hook installed in the user's home directory): tool calls, approvals, subagents and turns. The 0.19.0 adapter path is tested with fixtures |
-| The app (Godot): live sessions, arenas, sound, seven demo scenes | Done for desktop. Only the Windows x86_64 app was run on real hardware. Not done: signing, tablets and phones |
+| The app (Godot): live sessions, arenas, sound, seven demo scenes | Done for desktop. Run on real hardware on Windows x86_64, macOS on Apple silicon, and Linux x86_64 and arm64; not yet on Windows on ARM or Intel Macs. Not done: signing, tablets and phones |
 
 Known limits of the adapters are in [docs/adapters.md](docs/adapters.md#known-limits).
 
