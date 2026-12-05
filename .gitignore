@@ -11,7 +11,9 @@ mise.local.toml
 .DS_Store
 Thumbs.db
 
-.claude/
+# Claude Code: the project settings hold the workshop hooks and are shared; the rest is personal
+.claude/*
+!.claude/settings.json
 
 # Godot client
 godot/.godot/

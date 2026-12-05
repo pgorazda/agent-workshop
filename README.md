@@ -42,6 +42,8 @@ On macOS, run `xattr -d com.apple.quarantine agent-workshop-bridge` once after y
 
 **3. Connect your agent.** Pick one in [docs/adapters.md](docs/adapters.md): Claude Code (hooks), OpenCode (plugin), Pi (extension, or a JSON pipe) or Hermes Agent (hook script). Each takes one file copy or one config merge.
 
+To try it fast with Claude Code, start Claude Code in this repository's folder. The hooks are already in `.claude/settings.json`, so you skip step 3.
+
 The agent can run on another machine, for example over SSH. All the setups (one machine, a shared bridge, a remote agent, a team wall display, a container) are in [docs/deployments.md](docs/deployments.md).
 
 No agent at hand? Replay a recorded session, with the app already running:
@@ -108,6 +110,7 @@ bridge/      the bridge in Rust: schema check, adapters, server, CLI, tests
 adapters/    the forwarders that run inside or beside each agent, and their tests
 godot/       the app: project, scenes, tools and tests (godot/art/ holds the art)
 docs/        user and contributor documents
+.claude/     the Claude Code hooks for this folder (the same as adapters/claude-code/settings.example.json)
 ```
 
 ## License

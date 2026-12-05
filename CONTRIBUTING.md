@@ -20,6 +20,8 @@ mise tasks            # all tasks
 | `mise run deny` | `cargo deny` (advisories, licenses, sources) and the check of the bridge's third-party notices |
 | `mise run notices` | Write `bridge/THIRD-PARTY-NOTICES.txt` again. Run it when `Cargo.lock` changes (a Dependabot update of the bridge needs it) |
 
+If you use Claude Code here, `.claude/settings.json` sends its hook events to the bridge on `127.0.0.1:8787`. Run `mise run bridge` and `mise run app` to watch your own session. When no bridge runs, the hooks fail at once and change nothing. Put your personal settings in `.claude/settings.local.json`, which git ignores. To turn the hooks off for yourself, set `"disableAllHooks": true` in that file. A change to the hooks goes into `.claude/settings.json` and `adapters/claude-code/settings.example.json` together, because a test checks that they are the same.
+
 `mise run check` covers the system you run it on. A failure that only Windows or Linux has shows in the CI.
 
 Without mise you need Rust (stable), Node 20 or later, and the Godot editor in the version in `godot/GODOT_VERSION`. Set `GODOT` to the editor, or run `node godot/tools/get-godot.mjs` to download it into `godot/.editor/`. On Windows use the console build of the editor, because it prints to the terminal. Details are in [godot/README.md](godot/README.md).

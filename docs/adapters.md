@@ -11,7 +11,11 @@ Whichever you pick, the stream that clients receive contains no message text, to
 
 ## Claude Code
 
-Live: merge the hooks from [`adapters/claude-code/settings.example.json`](../adapters/claude-code/settings.example.json) into your `~/.claude/settings.json`, or into a project's `.claude/settings.json`. Each hook posts its payload to the bridge with `curl`, with a 1 second timeout and `|| true`, so a bridge that is down never blocks the agent.
+Live, in this repository: there is nothing to install. [`.claude/settings.json`](../.claude/settings.json) has the hooks. Start the bridge and the app, then start Claude Code in the repository folder and trust the folder when it asks.
+
+Live, in your own projects: merge the hooks from [`adapters/claude-code/settings.example.json`](../adapters/claude-code/settings.example.json) into your `~/.claude/settings.json` (all projects), or into a project's `.claude/settings.json`. The example and this repository's `.claude/settings.json` hold the same hooks.
+
+Each hook posts its payload to the bridge with `curl`, with a 1 second timeout and `|| true`, so a bridge that is down never blocks the agent.
 
 Replay a recorded session (timing kept, `--speed 0` for no delays). Your own sessions are in `~/.claude/projects/<project>/<session>.jsonl`:
 
