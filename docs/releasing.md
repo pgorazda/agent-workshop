@@ -42,12 +42,25 @@ Each app archive holds one folder with the app, `LICENSE` and `LICENSE-ASSETS`. 
    Use a suffix for a pre-release: `v0.2.0-alpha.1`. The files still hold `0.2.0`. A tag with a suffix makes a GitHub pre-release.
 4. The workflow checks that the tag is on `main` and matches the files, runs the tests, builds the bridge on a runner of each system (and starts each binary once to check `/health` and one event), exports the five apps, starts the Linux app once with no window, makes the archives and makes the draft release.
 5. Open the draft under Releases, download and try at least one app and one bridge, edit the notes, and publish.
+6. Publishing the release (not a pre-release) starts the workflow "Pages". It exports the web page of the demo scenes at the tag and
+   publishes it on GitHub Pages, so the page shows the released version.
 
 A tag cannot be moved after the release is published when immutable releases are on. To fix a bad release, delete the draft and the tag before publishing, or publish a new version.
 
 ## Try the build without a release
 
 Open Actions, choose "Release" and "Run workflow". It builds everything and keeps the files as the workflow artifact `release-files` for 14 days. It makes no release.
+
+## The web page of the demo scenes
+
+The workflow `.github/workflows/pages.yml` publishes the demo scenes as a web page on GitHub Pages. It runs when a release is published,
+and on "Run workflow". Set it up once in the repository settings:
+
+* Settings > Pages > Build and deployment > Source: "GitHub Actions".
+* Settings > Environments > `github-pages` > Deployment branches and tags: add the tag rule `v*`. A release runs at its tag, and the
+  environment allows only `main` at first.
+
+The page holds the art (see `LICENSE-ASSETS`): publishing it shows the art on the web.
 
 ## Build on your computer
 

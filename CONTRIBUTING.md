@@ -78,6 +78,17 @@ cd godot && node tools/export.mjs --platform windows     # out/export/windows/ag
 
 The first export downloads the export templates (about 1.3 GB). How a release is made is in [docs/releasing.md](docs/releasing.md).
 
+The web page plays the made-up scenes in a browser, with no bridge. It is not part of a release:
+
+```bash
+cd godot && node tools/export.mjs --platform web         # out/export/web/index.html
+python3 -m http.server -d out/export/web 8000             # or any static server; then open http://127.0.0.1:8000
+```
+
+Add `?demo=<scene>` (and `&speed=<n>`) to the address to start another scene. The page needs no special server headers, because the
+web build has no thread support.
+A published release puts the page on GitHub Pages (see [docs/releasing.md](docs/releasing.md)).
+
 ## Terms of contribution
 
 **Code.** When you open a pull request you say that you wrote the change, or have the right to send it, and that it is under the MIT license of this repository ([LICENSE](LICENSE)).

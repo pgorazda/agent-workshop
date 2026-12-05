@@ -160,8 +160,8 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(BACKGROUND)
 	Atlas.load_all()
 	_atlas_usec = Time.get_ticks_usec() - _ready_began_usec
-	options = Options.parse(OS.get_cmdline_user_args())
-	if not options.recording() and options.benchmark == "":
+	options = Options.parse(Options.user_args())
+	if not options.recording() and options.benchmark == "" and not options.no_bridge:
 		BridgeSettings.apply(options)
 	if options.startup_report != "":
 		_startup = StartupReport.new()
@@ -414,8 +414,12 @@ func load_timeline(path: String, scene: String = "") -> bool:
 	return true
 
 
-## Reads the bridge again, with no timeline.
+## Reads the bridge again, with no timeline. With `--no-bridge` (the web page) it plays `Options.WEB_SCENE`, or the first scene, instead.
 func load_live() -> void:
+	if options.no_bridge:
+		if not load_scene(Options.WEB_SCENE) and not scenes.is_empty():
+			load_scene(str(scenes[0]["name"]))
+		return
 	player = null
 	_tour = null
 	scene_name = ""
@@ -584,11 +588,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			restart()
 		KEY_D:
 			_menu_open = true
-			_menu_index = 0
-			if scene_name != "":
-				for i in scenes.size():
-					if scenes[i]["name"] == scene_name:
-						_menu_index = i + 1
+			_menu_index = maxi(0, menu_names().find(scene_name)) if scene_name != "" else 0
 		KEY_F:
 			camera.press("F", clock.now)
 		KEY_TAB:
@@ -607,7 +607,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _menu_key(keycode: Key) -> void:
-	var count: int = scenes.size() + 1
+	var names: Array[String] = menu_names()
+	var count: int = names.size()
 	match keycode:
 		KEY_UP:
 			_menu_index = posmod(_menu_index - 1, count)
@@ -617,11 +618,21 @@ func _menu_key(keycode: Key) -> void:
 			_menu_open = false
 		KEY_ENTER, KEY_KP_ENTER:
 			_menu_open = false
-			if _menu_index == 0:
+			if names[_menu_index] == LIVE_ENTRY:
 				load_live()
 			else:
-				load_scene(str(scenes[_menu_index - 1]["name"]))
+				load_scene(names[_menu_index])
 	_refresh()
+
+
+## The lines of the scene menu: the bridge, then the scenes. With `--no-bridge` (the web page) the scenes only.
+func menu_names() -> Array[String]:
+	var names: Array[String] = []
+	if not options.no_bridge:
+		names.append(LIVE_ENTRY)
+	for entry in scenes:
+		names.append(str(entry["name"]))
+	return names
 
 
 ## The mouse. A move keeps the hover point (a hover over a tab shows that arena's cards) and sets the pointer. A left click goes to
@@ -681,10 +692,7 @@ func _refresh() -> void:
 	# the status art draws only the key cap, the notes and the list of scenes: it is told when one of them changes
 	var shown: Dictionary = { "speed": "paused" if clock.paused else "%sx" % str(clock.speed), "notes": Array(_notes) }
 	if _menu_open:
-		var names: Array[String] = [LIVE_ENTRY]
-		for entry in scenes:
-			names.append(str(entry["name"]))
-		shown["menu"] = names
+		shown["menu"] = menu_names()
 		shown["menu_index"] = _menu_index
 	if shown != _status_shown:
 		_status_shown = shown
@@ -745,10 +753,7 @@ func status_info() -> Dictionary:
 	if focused != null:
 		info["focus"] = "focus: %d %s" % [focused.number, focused.framework]
 	if _menu_open:
-		var names: Array[String] = [LIVE_ENTRY]
-		for entry in scenes:
-			names.append(str(entry["name"]))
-		info["menu"] = names
+		info["menu"] = menu_names()
 		info["menu_index"] = _menu_index
 	return info
 

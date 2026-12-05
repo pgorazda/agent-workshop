@@ -4,6 +4,7 @@ extends GutTest
 const LiveView := preload("res://src/view/live_view.gd")
 const Trace := preload("res://test/support/trace.gd")
 const FramePolicy := preload("res://src/core/frame_policy.gd")
+const Options := preload("res://src/core/options.gd")
 
 var view: Node
 
@@ -110,6 +111,30 @@ func test_the_scene_menu_lists_live_and_the_demo_files() -> void:
 	assert_eq(info["menu"][0], LiveView.LIVE_ENTRY)
 	assert_has(info["menu"], "session")
 	assert_has(info["menu"], "multi")
+
+
+func test_with_no_bridge_the_menu_lists_the_scenes_only_and_live_plays_a_scene() -> void:
+	view._stop_client()
+	view.options.no_bridge = true
+	view.load_live()
+	assert_null(view.client, "no link to a bridge")
+	assert_eq(view.scene_name, Options.WEB_SCENE)
+	assert_eq(view.status_info()["source"], "demo")
+	view._unhandled_key_input(_key(KEY_D))
+	var info: Dictionary = view.status_info()
+	assert_does_not_have(info["menu"], LiveView.LIVE_ENTRY)
+	assert_eq(info["menu"][info["menu_index"]], Options.WEB_SCENE, "the menu opens on the scene that plays")
+	view._menu_index = info["menu"].find("session")
+	view._menu_key(KEY_ENTER)
+	assert_eq(view.scene_name, "session")
+	assert_null(view.client)
+
+
+func _key(keycode: Key) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.keycode = keycode
+	event.pressed = true
+	return event
 
 
 func test_the_window_policy_is_applied() -> void:

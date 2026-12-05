@@ -76,6 +76,7 @@ Command-line options come after `--`:
 | `--start-bridge[=<path>]`, `--no-start-bridge` | Start the bridge program when no bridge answers at the address (off by default). `<path>` names the program. See "Start the bridge from the app". |
 | `--log-events` | Also print each state change and each event to standard output. Use it with `--headless`. |
 | `--demo=<name>` | Play the scene `demo/<name>.json` instead of reading the bridge. |
+| `--no-bridge` | Never read the bridge: play the scenes only (`many` when none is named), with no line for the bridge in the scene menu. The web page always has it. |
 | `--timeline=<path>` | Play a timeline file of your own (for example one in `user://`). It wins over `--demo`. |
 | `--speed=<n>`, `--paused` | The speed of the simulation (1 is real time), and the clock paused at the start. |
 | `--at=<seconds>` | Run the simulation this long before the first frame. For screenshots: `--demo=multi --at=9.5 --paused`. |
