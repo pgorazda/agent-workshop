@@ -72,10 +72,20 @@ const HERMES_OVERRIDES: &[(&str, &str)] = &[
     ("clarify", "ask_permission"),
 ];
 
+/// OpenCode tool names (packages/opencode/src/tool and packages/core/src/tool in opencode) that the
+/// default map does not know. `execute` is the tool of the experimental code mode.
+const OPENCODE_OVERRIDES: &[(&str, &str)] = &[
+    ("lsp", "search"),
+    ("skill", "read"),
+    ("plan_exit", "think"),
+    ("execute", "exec"),
+];
+
 /// Per-framework overrides. Add entries when a framework's names differ.
 fn overrides(framework: &str) -> &'static [(&'static str, &'static str)] {
     match framework {
         "hermes" => HERMES_OVERRIDES,
+        "opencode" => OPENCODE_OVERRIDES,
         _ => &[],
     }
 }
@@ -137,6 +147,33 @@ mod tests {
         ] {
             assert!(CATEGORIES.contains(&category_for("claude-code", Some(tool))));
         }
+    }
+
+    #[test]
+    fn opencode_tool_names_map_to_categories() {
+        let cases = [
+            ("read", "read"),
+            ("glob", "search"),
+            ("grep", "search"),
+            ("lsp", "search"),
+            ("edit", "write"),
+            ("write", "write"),
+            ("apply_patch", "write"),
+            ("bash", "exec"),
+            ("execute", "exec"),
+            ("webfetch", "web"),
+            ("websearch", "web"),
+            ("task", "delegate"),
+            ("todowrite", "think"),
+            ("plan_exit", "think"),
+            ("question", "ask_permission"),
+            ("skill", "read"),
+        ];
+        for (tool, category) in cases {
+            assert_eq!(category_for("opencode", Some(tool)), category, "{tool}");
+        }
+        // The overrides are for OpenCode only.
+        assert_eq!(category_for("claude-code", Some("lsp")), "other");
     }
 
     #[test]
