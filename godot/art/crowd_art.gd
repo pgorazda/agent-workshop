@@ -143,11 +143,16 @@ static func queue_bubble(ci: CanvasItem, x: float, y: float, t: float) -> void:
 
 
 ## The ribbon of a finished turn with the agent's number, over the penguin that celebrates. `age` is the time in the cheer.
-static func turn_ribbon(ci: CanvasItem, number: int, cord: Color, x: float, age: float) -> void:
+## A number of 0 draws the ribbon with no chip (a room with one agent shows no numbers). True when it drew the ribbon.
+static func turn_ribbon(ci: CanvasItem, number: int, cord: Color, x: float, age: float) -> bool:
 	if age <= TURN_FROM or age >= TURN_TO:
-		return
+		return false
+	if number <= 0:
+		RibbonArt.draw_ribbon(ci, x, float(TURN_RIBBON_Y), TURN_LABEL, Ui.GOLD, Ui.GOLD_DK, Ui.INK)
+		return true
 	var cw: int = Ui.chip_width(number)
 	var label_w: int = TextArt.width(TextArt.SILK, TURN_LABEL)
 	var w: int = label_w + 16 + cw + 4
 	RibbonArt.draw_ribbon(ci, x + float(cw + 4) / 2.0, float(TURN_RIBBON_Y), TURN_LABEL, Ui.GOLD, Ui.GOLD_DK, Ui.INK)
 	Ui.chip(ci, number, DrawKit.rnd(x - float(w) / 2.0 + float(cw + 4) / 2.0) - cw - 2, TURN_RIBBON_Y + 2, cord)
+	return true
