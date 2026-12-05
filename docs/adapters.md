@@ -49,7 +49,7 @@ In this repository, Pi loads [`.pi/extensions/arena.ts`](../.pi/extensions/arena
 
 ## Hermes Agent
 
-**Tested versions:** With Hermes Agent **0.23.6**, the bridge received `tool_start` and `tool_end` events from a live session using the hook installed in the user's home directory. Version **0.19.0** is covered by fixture tests only.
+**Tested versions:** Hermes Agent **0.23.6** was verified in a live session with the hook installed in the user's home directory: tool calls and failures, approval prompts, subagents, turn start and end, and stopped turns all reached the app. Version **0.19.0** is covered by fixture tests only.
 
 1. For all projects using the default Hermes profile, run these commands from the Agent Workshop repository root (requires `sh` and `curl`):
 
@@ -87,7 +87,7 @@ Avoid `--host 0.0.0.0`. The bridge has no authentication: anyone who can reach t
 
 - Claude Code hook payloads do not say which subagent made a call. Subagent work shows as a helper penguin that looks busy, not as that subagent's real calls. OpenCode and Hermes report subagent sessions, so their subagents show their real work.
 - The Pi extension is tested with fixtures and has been manually verified in a live session with Pi 1.8.0 (`@earendil-works/pi-coding-agent`). The Pi JSON pipe (`@mariozechner/pi-coding-agent` 0.73.1) is tested with made-up events only.
-- Hermes: the hook payload carries whole tool outputs, so the bridge accepts up to 10 MB per post and forwards only a few fields. Approval prompts carry no session id and are attributed to the session seen last, which can be wrong when several Hermes sessions run at once. Hermes sends a subagent's tool calls with the child session id; this is read from the source and not yet confirmed on a live run. `pre_llm_call` is not used because it carries the whole conversation; "thinking" comes from the first API call of each turn.
+- Hermes: the hook payload carries whole tool outputs, so the bridge accepts up to 10 MB per post and forwards only a few fields. Approval prompts carry no session id and are attributed to the session seen last, which can be wrong when several Hermes sessions run at once. Hermes sends a subagent's tool calls with the child session id (verified live with 0.23.6). `pre_llm_call` is not used because it carries the whole conversation; "thinking" comes from the first API call of each turn.
 - OpenCode: `permission.asked` and `permission.v2.asked` are the permission signals. Only the kind of permission (for example `bash` or `edit`) is sent, not its patterns. `question.asked` is not used: the `question` tool already sends the penguin to the sign post.
 - OpenCode 1.19.6's `session.next.*` runtime has no idle event. A turn ends with a step that called no local tool, or with a step that failed. A shell command typed by the user (`!`) in that runtime ends without a "turn complete".
 - Pi has no built-in permission prompts, so Pi never shows the sign post.
