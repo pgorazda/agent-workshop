@@ -154,3 +154,20 @@ func test_a_room_with_one_agent_has_no_chips_and_no_ring() -> void:
 	assert_true(view.stage.solo)
 	await _draw_scene("multi", 12.5)
 	assert_false(view.stage.solo)
+
+
+func test_a_room_with_one_agent_draws_the_approval_notice_and_the_turn_ribbon() -> void:
+	# the scene `session` asks for an approval at 20.9 s and finishes its turn at 24.5 s
+	await _draw_scene("session", 21.5)
+	assert_true(view.stage.solo)
+	assert_eq(view.stage.drawn_notices, 1, "the room drew the approval notice")
+	var ribbon: bool = false
+	for _step in 40:
+		view.simulate(int(0.25 / view.clock.STEP))
+		view._refresh()
+		await wait_process_frames(1)
+		if view.stage.drawn_ribbons > 0:
+			ribbon = true
+			break
+	assert_true(view.stage.solo)
+	assert_true(ribbon, "the room drew the finished-turn ribbon")

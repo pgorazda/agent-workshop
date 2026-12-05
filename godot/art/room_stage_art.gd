@@ -66,7 +66,11 @@ var notices: Array[Dictionary] = []
 ## The label of the focused penguin: { "text", "kind" } with a kind of "fail", "wait", "done" or "normal". Empty for none.
 var focus_label: Dictionary = { }
 ## True when the room has one agent only (the one-arena log): its penguin has no number chip and no ring, and a plain tag says what it does.
+## It still gets the approval notice and the finished-turn ribbon (with no number).
 var solo: bool = false
+## What the last draw showed: the approval notices and the finished-turn ribbons. The tests read them.
+var drawn_notices: int = 0
+var drawn_ribbons: int = 0
 ## The seconds since the camera first showed this arena: the ribbon of a new arena is drawn while it is 0 to 2.6. -1 for none.
 var ribbon_age: float = -1.0
 
@@ -139,11 +143,24 @@ func _draw() -> void:
 func _draw_crowd() -> void:
 	if solo:
 		_draw_solo()
-		return
-	for penguin in penguins:
-		if str(penguin.get("activity", "")) == "queue" and float(penguin.get("age", 0.0)) > 0.2 and not bool(penguin.get("small", false)):
-			CrowdArt.queue_bubble(self, float(penguin["x"]), float(penguin["y"]), time)
+	else:
+		for penguin in penguins:
+			if str(penguin.get("activity", "")) == "queue" and float(penguin.get("age", 0.0)) > 0.2 and not bool(penguin.get("small", false)):
+				CrowdArt.queue_bubble(self, float(penguin["x"]), float(penguin["y"]), time)
 	CrowdArt.notices(self, notices, time)
+	drawn_notices = notices.size()
+	if not solo:
+		_draw_chips()
+	drawn_ribbons = 0
+	for penguin in penguins:
+		if str(penguin.get("activity", "")) == "cheer" and not bool(penguin.get("small", false)) and int(penguin.get("number", 0)) > 0:
+			var number: int = 0 if solo else int(penguin["number"])
+			if CrowdArt.turn_ribbon(self, number, Ui.cord_color(str(penguin["cord"])), float(penguin["x"]), float(penguin.get("age", 0.0))):
+				drawn_ribbons += 1
+
+
+# The number chip of every penguin, and the label of the focused one in place of its chip.
+func _draw_chips() -> void:
 	for penguin in penguins:
 		var number: int = int(penguin.get("number", 0))
 		if number <= 0:
@@ -164,9 +181,6 @@ func _draw_crowd() -> void:
 			CrowdArt.focus_tag(self, number, cord, text, color, x + 6.0 if flopping else x, y - 33.0 if flopping else top + 9.0)
 		else:
 			CrowdArt.number_chip(self, number, cord, x, y - 30.0 if flopping else top)
-	for penguin in penguins:
-		if str(penguin.get("activity", "")) == "cheer" and not bool(penguin.get("small", false)) and int(penguin.get("number", 0)) > 0:
-			CrowdArt.turn_ribbon(self, int(penguin["number"]), Ui.cord_color(str(penguin["cord"])), float(penguin["x"]), float(penguin.get("age", 0.0)))
 
 
 # The one penguin of a room with a single agent: a tag with what it does while it works, and the red tag of a failure.
