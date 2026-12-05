@@ -42,7 +42,7 @@ Na macOS po rozpakowaniu uruchom raz `xattr -d com.apple.quarantine agent-worksh
 
 **3. Podłącz agenta.** Wybierz go w [docs/adapters.md](docs/adapters.md): Claude Code (hooki), OpenCode (wtyczka), Pi (rozszerzenie albo potok JSON) lub Hermes Agent (skrypt hooka). Każdy wymaga skopiowania jednego pliku albo scalenia jednej konfiguracji.
 
-Aby szybko wypróbować to z Claude Code, uruchom Claude Code w folderze tego repozytorium. Hooki są już w `.claude/settings.json`, więc pomijasz krok 3.
+Aby wypróbować aplikację w tym repozytorium, pomiń krok 3 i uruchom Claude Code, OpenCode lub Pi z głównego folderu repozytorium. Hooki Claude Code (`.claude/settings.json`), wtyczka OpenCode (`.opencode/plugins/arena.js`) i rozszerzenie Pi (`.pi/extensions/arena.ts`) są już zainstalowane w tym folderze. Jeśli agent zapyta, oznacz projekt jako zaufany.
 
 Agent może działać na innym komputerze, na przykład przez SSH: zobacz [docs/deployments.md](docs/deployments.md) (po angielsku): jeden komputer, wspólny pośrednik, agent zdalny, ekran zespołu i kontener.
 
@@ -90,7 +90,8 @@ Jeden pośrednik może obsługiwać wielu agentów i wiele aplikacji naraz: każ
 |---|---|
 | Schemat zdarzeń v1, pośrednik (Rust, jeden plik wykonywalny na system) i adaptery dla Claude Code, OpenCode, Pi i Hermes | Gotowe i przetestowane |
 | Wtyczka OpenCode | Potwierdzono odbiór zdarzeń narzędzi na żywo w OpenCode 2.4.5. Obsługę wersji 1.19.6 przetestowano na danych przykładowych |
-| Rozszerzenie Pi, skrypt hooka Hermes | Przetestowane na danych przykładowych. Jeszcze nie uruchomione w Pi ani Hermes |
+| Rozszerzenie Pi | Przetestowane na danych przykładowych i sprawdzone ręcznie w Pi |
+| Skrypt hooka Hermes | Przetestowany na danych przykładowych. Jeszcze nie uruchomiony w Hermes |
 | Aplikacja (Godot): sesje na żywo, areny, dźwięk, siedem scen demo | Gotowa na komputery. Na prawdziwym sprzęcie uruchomiono tylko aplikację na Windows x86_64. Niezrobione: podpisywanie, tablety i telefony |
 
 Znane ograniczenia adapterów są w [docs/adapters.md](docs/adapters.md#known-limits).
