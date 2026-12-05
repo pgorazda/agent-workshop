@@ -75,6 +75,15 @@ test('the web preset needs no threads, so a static host can serve it without cro
   assert.ok(!platformsFor('all').includes('web'), 'the release apps do not include the web page');
 });
 
+test('the web page loads each extra file, and the files exist', () => {
+  const web = presets().find((p) => p.name === WEB.preset);
+  assert.ok(WEB.extras.length > 0);
+  for (const extra of WEB.extras) {
+    assert.ok(existsSync(join(GODOT_DIR, extra)), `${extra} exists`);
+    assert.ok(web.options['html/head_include'].includes(`src=\\"${extra.split('/').pop()}\\"`), `the page loads ${extra}`);
+  }
+});
+
 test('each preset builds for the architecture that its platform entry names, and macOS is universal', () => {
   const list = presets();
   const wanted = { x86_64: 'x86_64', arm64: 'arm64', universal: 'universal' };
