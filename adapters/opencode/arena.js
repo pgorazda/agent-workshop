@@ -3,19 +3,17 @@
 // Install: copy this file to .opencode/plugins/arena.js in your project (or to
 // ~/.config/opencode/plugins/arena.js for all projects). OpenCode loads it at startup.
 //
-// Written for the v2 events of OpenCode (`@opencode-ai/sdk/v2`, OpenCode 1.19.6). The plugin's
-// `event` hook gets every event of the v2 event bus. Sessions run in one of two runtimes, and
-// both are forwarded:
-//
-//   message runtime   message.updated, message.part.updated, session.status, permission.asked
-//   event runtime     session.next.* (prompted, reasoning, tool, shell, step, retried), permission.v2.asked
+// OpenCode 2 calls setup and streams public events. OpenCode 1.19.6 calls server and
+// sends message-runtime and session.next.* events through its event hook.
+// Live test: OpenCode 2.4.5 loaded the plugin and the bridge received tool start and end events.
+// The OpenCode 1.19.6 path was tested only with fixtures.
 //
 // Only the few fields the bridge needs are sent: no message text, tool output, diffs, file
 // contents, permission patterns or provider error text. Posting is queued so events keep their
 // order, never awaited by OpenCode, and fails open. The bridge maps the events
 // (bridge/src/adapters/opencode.rs).
 //
-// Keep this file to a single default export: OpenCode reads `{ id, server }` from it.
+// Keep this file to a single default export so it can be installed by copying one file.
 
 // Tool arguments that say what a call acts on.
 const INPUT_KEYS = ['file_path', 'filePath', 'notebook_path', 'command', 'pattern', 'url', 'query', 'description', 'path'];
@@ -118,6 +116,68 @@ function slim(event) {
 
 let queue = Promise.resolve();
 
+function bridgeUrl() {
+  return (process.env.ARENA_BRIDGE_HTTP ?? 'http://127.0.0.1:8787').replace(/\/$/, '');
+}
+
+// Use the same reduced wire format for both OpenCode versions.
+function isTurnEnd(event) {
+  switch (event.type) {
+    case 'session.execution.failed':
+    case 'session.execution.succeeded':
+    case 'session.execution.interrupted':
+    case 'session.idle':
+      return true;
+    case 'session.status':
+      return event.data?.status?.type === 'idle';
+    default:
+      return false;
+  }
+}
+
+function fromV2(event, names) {
+  const p = event.data;
+  if (!p?.sessionID) return;
+  const sessionID = p.sessionID;
+  if (isTurnEnd(event)) {
+    const type = event.type === 'session.execution.failed' ? 'session.next.step.failed' : 'session.idle';
+    return { type, properties: { sessionID } };
+  }
+  const callID = JSON.stringify([sessionID, p.assistantMessageID, p.id]);
+  switch (event.type) {
+    case 'session.created':
+    case 'session.deleted':
+      return { type: event.type, properties: { info: { id: sessionID, parentID: p.parentID } } };
+    case 'session.execution.started':
+      return { type: 'session.next.prompted', properties: { sessionID, messageID: event.id } };
+    case 'session.reasoning.started':
+      return { type: 'session.next.reasoning.started', properties: { sessionID, reasoningID: event.id } };
+    case 'session.tool.input.started':
+      if (names.size >= 5000) names.delete(names.keys().next().value);
+      names.set(callID, p.name);
+      return;
+    case 'session.tool.called': {
+      const tool = names.get(callID);
+      names.delete(callID);
+      return { type: 'session.next.tool.called', properties: { sessionID, callID, tool, input: slimInput(p.input) } };
+    }
+    case 'session.tool.success':
+      return { type: 'session.next.tool.success', properties: { sessionID, callID } };
+    case 'session.tool.failed':
+      return { type: 'session.next.tool.failed', properties: { sessionID, callID } };
+    case 'session.shell.started':
+      return { type: 'session.next.shell.started', properties: { sessionID, callID: p.shell.id, command: text(p.shell.command) } };
+    case 'session.shell.ended': {
+      const failed = p.shell.status !== 'exited' || p.shell.exit !== 0;
+      return { type: failed ? 'session.next.tool.failed' : 'session.next.shell.ended', properties: { sessionID, callID: p.shell.id } };
+    }
+    case 'permission.asked':
+      return { type: 'permission.v2.asked', properties: { sessionID, action: text(p.action, 100) } };
+    case 'session.retry.scheduled':
+      return { type: 'session.next.retried', properties: { sessionID, attempt: p.attempt } };
+  }
+}
+
 function post(bridge, event) {
   queue = queue.then(async () => {
     try {
@@ -135,8 +195,40 @@ function post(bridge, event) {
 
 export default {
   id: 'agent-workshop',
+  setup(ctx) {
+    const bridge = bridgeUrl();
+    const controller = new AbortController();
+    const names = new Map();
+    const activeSessions = new Set();
+    async function forward() {
+      for await (const event of ctx.event.subscribe({ signal: controller.signal })) {
+        if (controller.signal.aborted) break;
+        const sessionID = event.data?.sessionID;
+        if (!sessionID) continue;
+        if (event.location) {
+          if (event.location.directory !== ctx.location.directory ||
+              event.location.workspaceID !== ctx.location.workspaceID) {
+            activeSessions.delete(sessionID);
+            continue;
+          }
+        } else if (!activeSessions.has(sessionID) || !isTurnEnd(event)) {
+          // The public stream also carries events from other projects.
+          continue;
+        }
+        const reduced = fromV2(event, names);
+        if (!reduced) continue;
+        if (isTurnEnd(event) || event.type === 'session.deleted') activeSessions.delete(sessionID);
+        else activeSessions.add(sessionID);
+        post(bridge, reduced);
+      }
+    }
+    void forward().catch(() => {
+      if (!controller.signal.aborted) console.warn('Agent Workshop: OpenCode event subscription stopped.');
+    });
+    return () => controller.abort();
+  },
   server: async () => {
-    const bridge = (process.env.ARENA_BRIDGE_HTTP ?? 'http://127.0.0.1:8787').replace(/\/$/, '');
+    const bridge = bridgeUrl();
     return {
       event: async ({ event }) => {
         const reduced = slim(event);

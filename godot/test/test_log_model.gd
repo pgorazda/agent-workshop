@@ -45,8 +45,8 @@ func test_a_failed_call_is_a_FAIL_line_and_keeps_its_error() -> void:
 	assert_true(lines[1]["error"])
 	assert_eq(lines[1]["target"], "exit code 1")
 	assert_eq(model.cards("A")[0]["state"], "FAIL")
-	assert_eq(model.focus_label("a")["kind"], "fail")
-	assert_eq(model.focus_label("a")["text"], "✗ exit code 1")
+	assert_eq(model.focus_label("a", 10.0)["kind"], "fail")
+	assert_eq(model.focus_label("a", 10.0)["text"], "✗ exit code 1")
 
 
 func test_the_next_event_of_the_agent_ends_the_failure_on_its_card() -> void:
@@ -65,7 +65,7 @@ func test_an_approval_makes_the_open_line_wait_and_the_next_event_ends_the_wait(
 	assert_eq(model.cards("A")[0]["state"], "WAIT")
 	assert_eq(model.cards("A")[0]["icon"], "ask")
 	assert_eq(model.waiting("A").size(), 1)
-	assert_eq(model.focus_label("a")["text"], "needs approval")
+	assert_eq(model.focus_label("a", 3.0)["text"], "needs approval")
 	_call("tool_end", { "ok": true, "id": "c1" }, "a", 5.0)
 	assert_eq(model.lines_of("a")[0]["state"], "OK")
 	assert_eq(model.waiting("A").size(), 0)
@@ -118,7 +118,10 @@ func test_a_finished_turn_says_its_calls_helpers_and_seconds() -> void:
 	assert_eq(last["detail"], "2 calls  ·  1 helper  ·  10 s")
 	assert_eq(model.cards("A")[0]["state"], "DONE")
 	assert_eq(model.cards("A")[0]["target"], "turn complete")
-	assert_eq(model.focus_label("a")["kind"], "done")
+	assert_eq(model.focus_label("a", 10.0)["kind"], "done")
+	model.helper_ended("h1", 13.0)
+	assert_true(model.focus_label("a", 10.0 + LogModel.DONE_LABEL_SECONDS).is_empty())
+	assert_eq(model.lines_of("a").back()["target"], "Turn complete", "the summary stays in the log")
 
 
 func test_only_the_last_lines_are_kept() -> void:

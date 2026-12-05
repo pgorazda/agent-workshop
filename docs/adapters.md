@@ -25,9 +25,11 @@ agent-workshop-bridge replay session.jsonl --speed 4
 
 ## OpenCode
 
-Copy [`adapters/opencode/arena.js`](../adapters/opencode/arena.js) to `.opencode/plugins/arena.js` in your project, or to `~/.config/opencode/plugins/` for all projects. It uses the plugin `event` hook, so tool failures, permission prompts and subagents (child sessions) are reported accurately.
+**Tested versions:** OpenCode **2.4.5** loaded the plugin in a live session, and the bridge received the start and end of a `read` call. OpenCode **1.19.6** is covered by fixture tests only.
 
-The plugin is written for OpenCode 1.19.6 and reads its v2 events (`@opencode-ai/sdk/v2`). Older versions that send v1 events (for example `permission.updated`) are not supported. OpenCode runs a session in one of two runtimes, and the plugin follows both: the message runtime that the terminal UI uses (`message.part.updated`, `session.status`, `permission.asked`) and the event runtime of the v2 prompt API (`session.next.*`, `permission.v2.asked`).
+Copy [`adapters/opencode/arena.js`](../adapters/opencode/arena.js) to `.opencode/plugins/arena.js` in your project, or to `~/.config/opencode/plugins/` for all projects. No SDK package or config entry is required.
+
+In OpenCode 2, the plugin subscribes to public events for its location. It reports sessions, tool calls, permission prompts, shell commands and turn outcomes. In OpenCode 1.19.6, the same file uses the `event` hook for both the message runtime and the `session.next.*` runtime. Older versions that send `permission.updated` are not supported.
 
 ## Pi
 
@@ -70,10 +72,10 @@ Avoid `--host 0.0.0.0`. The bridge has no authentication: anyone who can reach t
 ## Known limits
 
 - Claude Code hook payloads do not say which subagent made a call. Subagent work shows as a helper penguin that looks busy, not as that subagent's real calls. OpenCode and Hermes report subagent sessions, so their subagents show their real work.
-- The OpenCode, Pi and Hermes adapters follow the published type definitions and source (`@opencode-ai/sdk/v2` and `opencode` 1.19.6), docs (`@mariozechner/pi-coding-agent` 0.73.1) and source (`hermes-agent` 0.19.0) and are tested with made-up fixtures. None has been run against a live agent yet, and field names may change in newer versions.
+- The Pi (`@mariozechner/pi-coding-agent` 0.73.1) and Hermes (`hermes-agent` 0.19.0) paths are tested with made-up events only.
 - Hermes: the hook payload carries whole tool outputs, so the bridge accepts up to 10 MB per post and forwards only a few fields. Approval prompts carry no session id and are attributed to the session seen last, which can be wrong when several Hermes sessions run at once. Hermes sends a subagent's tool calls with the child session id; this is read from the source and not yet confirmed on a live run. `pre_llm_call` is not used because it carries the whole conversation; "thinking" comes from the first API call of each turn.
 - OpenCode: `permission.asked` and `permission.v2.asked` are the permission signals. Only the kind of permission (for example `bash` or `edit`) is sent, not its patterns. `question.asked` is not used: the `question` tool already sends the penguin to the sign post.
-- OpenCode's event runtime has no idle event. A turn ends with a step that called no local tool, or with a step that failed. A shell command typed by the user (`!`) in that runtime ends without a "turn complete".
+- OpenCode 1.19.6's `session.next.*` runtime has no idle event. A turn ends with a step that called no local tool, or with a step that failed. A shell command typed by the user (`!`) in that runtime ends without a "turn complete".
 - Pi has no built-in permission prompts, so Pi never shows the sign post.
 - Pi has no built-in subagents. A tool that maps to the `delegate` category (for example one named `subagent`) produces helper penguins.
 - Tool failure from hooks is a heuristic (`is_error`, `interrupted` or an `error` field). Transcript replay uses `is_error` and is exact.

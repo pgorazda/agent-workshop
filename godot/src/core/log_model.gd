@@ -26,6 +26,8 @@ const SHOWN_LINES := 3
 const MAX_TEXT := 160
 ## "X joined" shows in the bar for this long, in seconds.
 const JOIN_NOTICE_SECONDS := 2.2
+## How long the focus label announces the end of a turn, in simulation seconds.
+const DONE_LABEL_SECONDS := 4.0
 ## The short names of the compact cards. A framework that is not here gets its own name, cut to SHORT_MAX.
 const SHORT_NAMES := { "claude-code": "claude", "opencode": "opencode", "pi": "pi", "hermes": "hermes" }
 const SHORT_MAX := 8
@@ -405,8 +407,8 @@ func waiting(arena: String = "") -> Array[Dictionary]:
 
 
 ## What the label of the focused agent says: { text, kind }. `kind` is "fail" for a failure (the text starts with the cross),
-## "wait" for an approval, "done" for a finished turn and "normal" for the rest.
-func focus_label(key: String) -> Dictionary:
+## "wait" for an approval, "done" for a finished turn and "normal" for the rest. An expired label is empty.
+func focus_label(key: String, now: float) -> Dictionary:
 	if not agents.has(key):
 		return { "text": "", "kind": "normal" }
 	var a: Dictionary = agents[key]
@@ -420,6 +422,9 @@ func focus_label(key: String) -> Dictionary:
 		"WAIT":
 			return { "text": "needs approval", "kind": "wait" }
 		"DONE":
+			# _done sets turn_start to the completion time. Later helper events do not extend the label.
+			if now - float(a["turn_start"]) >= DONE_LABEL_SECONDS:
+				return { }
 			return { "text": "turn complete", "kind": "done" }
 	return { "text": str(a["target"]), "kind": "normal" }
 

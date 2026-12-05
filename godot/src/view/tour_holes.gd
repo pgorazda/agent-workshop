@@ -79,8 +79,10 @@ static func _agent(director: RefCounted, n: int, focus_number: Variant) -> Array
 	if flopping:
 		out.append({ "ell": [x - 16, y - 6, 30, 14] })
 	var chip_w: int = Ui.chip_width(n)
+	var label: Dictionary = { }
 	if focus_number != null and n == int(focus_number) and not ["wait", "approve", "cheer"].has(activity):
-		var label: Dictionary = director.activity_log.focus_label(str(actor.key))
+		label = director.activity_log.focus_label(str(actor.key), director.world_of(actor.arena).now)
+	if not label.is_empty():
 		var text: String = TextArt.fit(TextArt.TINY5, str(label["text"]), 150)
 		var lx: float = actor.position.x + 6.0 if flopping else actor.position.x
 		var ly: float = actor.position.y - 33.0 if flopping else top + 9.0

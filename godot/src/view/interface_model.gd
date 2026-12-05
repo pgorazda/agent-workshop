@@ -307,7 +307,8 @@ func _top_line(activity_log: LogModel, camera: RefCounted, letter: String, now: 
 	if focus_number != null:
 		for a in activity_log.agents_in(letter):
 			if a["number"] == focus_number:
-				focus = { "agent": a, "label": activity_log.focus_label(str(a["key"])), "session": LogModel.short_session(str(a["session"])) }
+				var label: Dictionary = activity_log.focus_label(str(a["key"]), now)
+				focus = { "agent": a, "label": { "text": label.get("text", "") }, "session": LogModel.short_session(str(a["session"])) }
 	return {
 		"join": join, "agents": activity_log.agent_count(), "helpers": activity_log.helper_count(), "calls": activity_log.calls, "focus": focus,
 	}
