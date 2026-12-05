@@ -13,6 +13,7 @@ This folder holds the app: a 2D client made with Godot that reads the event stre
 | `src/view/` | The live view, the camera view, and what turns an actor into drawing |
 | `src/main.tscn`, `src/live.tscn` | The text view of the events, and the live view (the main scene) |
 | `demo/` | The seven made-up scenes (JSON timelines) |
+| `web/` | `keys.js`, the key panel of the web page (`node tools/export.mjs --platform web` copies it next to `index.html`) |
 | `art/` | The art, not MIT (see `LICENSE-ASSETS`): drawing code, the generated atlas data, the PNG and WAV files in `images/` and `sound/`, their source in `image_src/` and `sound_src/`, and `MANIFEST.txt` (hashes) |
 | `addons/gut/` | GUT 9.7.1 (MIT), the test framework, kept in the repository |
 | `test/` | GUT tests. `test/fixtures/` holds the example sessions as canonical events and the golden data of the arena rules |
@@ -67,6 +68,8 @@ overview, Esc leaves it, Left and Right go to another arena (another page in the
 Space pauses, 1 to 3 set the speed (1x, 2x, 4x) while the follow menu and the sound menu are closed, and `[` and `]` change it (0.5, 1, 2, 4). R starts the scene again, D opens the list of scenes
 (Up, Down, Enter, Esc), C hides the bar. A scene starts again two and a half seconds after its end. A click on a tab, a page box, an arena in the
 overview, a penguin or a card does what it says; the follow switch opens its menu.
+
+The web page lists these keys in its key panel (`web/keys.js`). Change both together.
 
 Command-line options come after `--`:
 
