@@ -13,11 +13,11 @@ import { APP_NOTICES_PATH, BRIDGE_NOTICES_PATH, LICENSE_FILES, REPO_ROOT, archiv
 const tools = haveArchiveTools();
 
 test('the names say the version, the system and the architecture', () => {
-  assert.equal(baseName('0.2.0', 'windows'), 'AgentWorkshop-0.2.0-windows-x86_64');
-  assert.equal(baseName('0.2.0', 'windows-arm64'), 'AgentWorkshop-0.2.0-windows-arm64');
-  assert.equal(archiveName('0.2.0', 'linux'), 'AgentWorkshop-0.2.0-linux-x86_64.tar.gz');
-  assert.equal(archiveName('0.2.0', 'linux-arm64'), 'AgentWorkshop-0.2.0-linux-arm64.tar.gz');
-  assert.equal(archiveName('0.2.0', 'macos'), 'AgentWorkshop-0.2.0-macos-universal.zip');
+  assert.equal(baseName('0.2.0', 'windows'), 'agent-workshop-0.2.0-windows-x86_64');
+  assert.equal(baseName('0.2.0', 'windows-arm64'), 'agent-workshop-0.2.0-windows-arm64');
+  assert.equal(archiveName('0.2.0', 'linux'), 'agent-workshop-0.2.0-linux-x86_64.tar.gz');
+  assert.equal(archiveName('0.2.0', 'linux-arm64'), 'agent-workshop-0.2.0-linux-arm64.tar.gz');
+  assert.equal(archiveName('0.2.0', 'macos'), 'agent-workshop-0.2.0-macos-universal.zip');
   assert.throws(() => baseName('0.2', 'linux'), /not a version/);
   assert.throws(() => baseName('0.2.0', 'amiga'), /Unknown platform/);
   const names = Object.keys(PLATFORMS).map((p) => archiveName('1.0.0', p));
@@ -25,11 +25,11 @@ test('the names say the version, the system and the architecture', () => {
 });
 
 test('the bridge archives have names of their own', () => {
-  assert.equal(bridgeArchiveName('0.2.0', 'windows'), 'AgentWorkshopBridge-0.2.0-windows-x86_64.zip');
-  assert.equal(bridgeArchiveName('0.2.0', 'windows-arm64'), 'AgentWorkshopBridge-0.2.0-windows-arm64.zip');
-  assert.equal(bridgeArchiveName('0.2.0', 'linux'), 'AgentWorkshopBridge-0.2.0-linux-x86_64.tar.gz');
-  assert.equal(bridgeArchiveName('0.2.0', 'linux-arm64'), 'AgentWorkshopBridge-0.2.0-linux-arm64.tar.gz');
-  assert.equal(bridgeArchiveName('0.2.0', 'macos'), 'AgentWorkshopBridge-0.2.0-macos-universal.zip');
+  assert.equal(bridgeArchiveName('0.2.0', 'windows'), 'agent-workshop-bridge-0.2.0-windows-x86_64.zip');
+  assert.equal(bridgeArchiveName('0.2.0', 'windows-arm64'), 'agent-workshop-bridge-0.2.0-windows-arm64.zip');
+  assert.equal(bridgeArchiveName('0.2.0', 'linux'), 'agent-workshop-bridge-0.2.0-linux-x86_64.tar.gz');
+  assert.equal(bridgeArchiveName('0.2.0', 'linux-arm64'), 'agent-workshop-bridge-0.2.0-linux-arm64.tar.gz');
+  assert.equal(bridgeArchiveName('0.2.0', 'macos'), 'agent-workshop-bridge-0.2.0-macos-universal.zip');
   assert.equal(bridgeFileName('windows'), 'agent-workshop-bridge.exe');
   assert.equal(bridgeFileName('windows-arm64'), 'agent-workshop-bridge.exe');
   assert.equal(bridgeFileName('macos'), 'agent-workshop-bridge');
@@ -65,10 +65,10 @@ function fakeExports(root) {
     const folder = join(root, platform);
     mkdirSync(folder, { recursive: true });
     if (spec.os === 'macos') {
-      const app = join(root, 'macos-src', 'AgentWorkshop.app', 'Contents', 'MacOS');
+      const app = join(root, 'macos-src', 'Agent Workshop.app', 'Contents', 'MacOS');
       mkdirSync(app, { recursive: true });
-      writeFileSync(join(app, 'AgentWorkshop'), 'fake mac executable');
-      const zip = spawnSync('zip', ['-r', '-q', join(folder, spec.file), 'AgentWorkshop.app'], { cwd: join(root, 'macos-src') });
+      writeFileSync(join(app, 'Agent Workshop'), 'fake mac executable');
+      const zip = spawnSync('zip', ['-r', '-q', join(folder, spec.file), 'Agent Workshop.app'], { cwd: join(root, 'macos-src') });
       assert.equal(zip.status, 0);
     } else {
       writeFileSync(join(folder, spec.file), `fake ${platform} app`);
@@ -95,20 +95,20 @@ test('all five platforms are packed, with the licenses, the executable flag and 
     }
 
     // a zip: the folder, the app and the licenses
-    const listing = spawnSync('unzip', ['-Z1', join(outDir, 'AgentWorkshop-0.2.0-windows-arm64.zip')], { encoding: 'utf8' }).stdout.split('\n');
-    for (const entry of ['AgentWorkshop-0.2.0-windows-arm64/AgentWorkshop.exe', 'AgentWorkshop-0.2.0-windows-arm64/LICENSE', 'AgentWorkshop-0.2.0-windows-arm64/LICENSE-ASSETS', 'AgentWorkshop-0.2.0-windows-arm64/THIRD-PARTY-NOTICES.txt']) {
+    const listing = spawnSync('unzip', ['-Z1', join(outDir, 'agent-workshop-0.2.0-windows-arm64.zip')], { encoding: 'utf8' }).stdout.split('\n');
+    for (const entry of ['agent-workshop-0.2.0-windows-arm64/agent-workshop.exe', 'agent-workshop-0.2.0-windows-arm64/LICENSE', 'agent-workshop-0.2.0-windows-arm64/LICENSE-ASSETS', 'agent-workshop-0.2.0-windows-arm64/THIRD-PARTY-NOTICES.txt']) {
       assert.ok(listing.includes(entry), entry);
     }
-    const mac = spawnSync('unzip', ['-Z1', join(outDir, 'AgentWorkshop-0.2.0-macos-universal.zip')], { encoding: 'utf8' }).stdout;
-    assert.match(mac, /AgentWorkshop-0\.2\.0-macos-universal\/AgentWorkshop\.app\/Contents\/MacOS\/AgentWorkshop/);
+    const mac = spawnSync('unzip', ['-Z1', join(outDir, 'agent-workshop-0.2.0-macos-universal.zip')], { encoding: 'utf8' }).stdout;
+    assert.match(mac, /agent-workshop-0\.2\.0-macos-universal\/Agent Workshop\.app\/Contents\/MacOS\/Agent Workshop/);
 
     // a tar.gz: the app keeps its executable flag
     const unpacked = join(root, 'unpacked');
     mkdirSync(unpacked);
-    assert.equal(spawnSync('tar', ['-xzf', join(outDir, 'AgentWorkshop-0.2.0-linux-arm64.tar.gz'), '-C', unpacked]).status, 0);
-    const app = join(unpacked, 'AgentWorkshop-0.2.0-linux-arm64', 'AgentWorkshop.arm64');
+    assert.equal(spawnSync('tar', ['-xzf', join(outDir, 'agent-workshop-0.2.0-linux-arm64.tar.gz'), '-C', unpacked]).status, 0);
+    const app = join(unpacked, 'agent-workshop-0.2.0-linux-arm64', 'agent-workshop');
     assert.ok(statSync(app).mode & 0o100, 'the Linux app is executable');
-    assert.ok(existsSync(join(unpacked, 'AgentWorkshop-0.2.0-linux-arm64', 'LICENSE-ASSETS')));
+    assert.ok(existsSync(join(unpacked, 'agent-workshop-0.2.0-linux-arm64', 'LICENSE-ASSETS')));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -141,24 +141,24 @@ test('with --bridge-in each platform also gets a bridge archive with the binary 
     }
 
     // a zip: the folder, the binary and the license, and no license of the art
-    const zipName = 'AgentWorkshopBridge-0.2.0-windows-arm64';
+    const zipName = 'agent-workshop-bridge-0.2.0-windows-arm64';
     const listing = spawnSync('unzip', ['-Z1', join(outDir, `${zipName}.zip`)], { encoding: 'utf8' }).stdout.split('\n').filter(Boolean);
     assert.deepEqual(listing.sort(), [`${zipName}/`, `${zipName}/LICENSE`, `${zipName}/THIRD-PARTY-NOTICES.txt`, `${zipName}/agent-workshop-bridge.exe`].sort());
 
     // the macOS zip keeps the executable flag
     const macDir = join(root, 'mac');
     mkdirSync(macDir);
-    assert.equal(spawnSync('unzip', ['-q', join(outDir, 'AgentWorkshopBridge-0.2.0-macos-universal.zip'), '-d', macDir]).status, 0);
-    assert.ok(statSync(join(macDir, 'AgentWorkshopBridge-0.2.0-macos-universal', 'agent-workshop-bridge')).mode & 0o100, 'the macOS binary is executable');
+    assert.equal(spawnSync('unzip', ['-q', join(outDir, 'agent-workshop-bridge-0.2.0-macos-universal.zip'), '-d', macDir]).status, 0);
+    assert.ok(statSync(join(macDir, 'agent-workshop-bridge-0.2.0-macos-universal', 'agent-workshop-bridge')).mode & 0o100, 'the macOS binary is executable');
 
     // a tar.gz: the binary keeps its executable flag
     const unpacked = join(root, 'unpacked');
     mkdirSync(unpacked);
-    assert.equal(spawnSync('tar', ['-xzf', join(outDir, 'AgentWorkshopBridge-0.2.0-linux-x86_64.tar.gz'), '-C', unpacked]).status, 0);
-    const binary = join(unpacked, 'AgentWorkshopBridge-0.2.0-linux-x86_64', 'agent-workshop-bridge');
+    assert.equal(spawnSync('tar', ['-xzf', join(outDir, 'agent-workshop-bridge-0.2.0-linux-x86_64.tar.gz'), '-C', unpacked]).status, 0);
+    const binary = join(unpacked, 'agent-workshop-bridge-0.2.0-linux-x86_64', 'agent-workshop-bridge');
     assert.ok(statSync(binary).mode & 0o100, 'the Linux binary is executable');
     assert.equal(readFileSync(binary, 'utf8'), 'fake bridge linux');
-    assert.ok(!existsSync(join(unpacked, 'AgentWorkshopBridge-0.2.0-linux-x86_64', 'LICENSE-ASSETS')), 'the bridge has no art license');
+    assert.ok(!existsSync(join(unpacked, 'agent-workshop-bridge-0.2.0-linux-x86_64', 'LICENSE-ASSETS')), 'the bridge has no art license');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

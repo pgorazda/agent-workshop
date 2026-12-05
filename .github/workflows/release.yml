@@ -169,7 +169,7 @@ jobs:
         working-directory: godot
         run: |
           set -o pipefail
-          app=out/export/linux/AgentWorkshop.x86_64
+          app=out/export/linux/agent-workshop
           chmod +x "$app"
           timeout 120 "$app" --headless --audio-driver Dummy --quit-after 300 -- --demo=session 2>&1 | tee smoke.log
           if grep -E '^(SCRIPT ERROR|USER SCRIPT ERROR)' smoke.log; then
@@ -233,17 +233,17 @@ jobs:
 
           | System | File |
           |---|---|
-          | Windows, Intel or AMD | `AgentWorkshop-*-windows-x86_64.zip` |
-          | Windows on ARM | `AgentWorkshop-*-windows-arm64.zip` |
-          | Linux, Intel or AMD | `AgentWorkshop-*-linux-x86_64.tar.gz` |
-          | Linux on ARM | `AgentWorkshop-*-linux-arm64.tar.gz` |
-          | macOS, Intel and Apple silicon | `AgentWorkshop-*-macos-universal.zip` |
+          | Windows, Intel or AMD | `agent-workshop-*-windows-x86_64.zip` |
+          | Windows on ARM | `agent-workshop-*-windows-arm64.zip` |
+          | Linux, Intel or AMD | `agent-workshop-*-linux-x86_64.tar.gz` |
+          | Linux on ARM | `agent-workshop-*-linux-arm64.tar.gz` |
+          | macOS, Intel and Apple silicon | `agent-workshop-*-macos-universal.zip` |
 
           The apps are **not signed**. Your system may warn you:
 
           - **Windows:** SmartScreen says "Windows protected your PC". Choose "More info", then "Run anyway".
           - **macOS:** Gatekeeper blocks the app. Right-click the app and choose "Open", or run `xattr -dr com.apple.quarantine "Agent Workshop.app"`.
-          - **Linux:** unpack the archive and run the file `AgentWorkshop.x86_64` or `AgentWorkshop.arm64`.
+          - **Linux:** unpack the archive and run the file `agent-workshop`.
 
           ## The bridge
 
@@ -252,11 +252,11 @@ jobs:
 
           | System | File |
           |---|---|
-          | Windows, Intel or AMD | `AgentWorkshopBridge-*-windows-x86_64.zip` |
-          | Windows on ARM | `AgentWorkshopBridge-*-windows-arm64.zip` |
-          | Linux, Intel or AMD | `AgentWorkshopBridge-*-linux-x86_64.tar.gz` |
-          | Linux on ARM | `AgentWorkshopBridge-*-linux-arm64.tar.gz` |
-          | macOS, Intel and Apple silicon | `AgentWorkshopBridge-*-macos-universal.zip` |
+          | Windows, Intel or AMD | `agent-workshop-bridge-*-windows-x86_64.zip` |
+          | Windows on ARM | `agent-workshop-bridge-*-windows-arm64.zip` |
+          | Linux, Intel or AMD | `agent-workshop-bridge-*-linux-x86_64.tar.gz` |
+          | Linux on ARM | `agent-workshop-bridge-*-linux-arm64.tar.gz` |
+          | macOS, Intel and Apple silicon | `agent-workshop-bridge-*-macos-universal.zip` |
 
           The bridge is **not signed** either. On macOS, run `xattr -d com.apple.quarantine agent-workshop-bridge` once after you unpack it.
           Windows may show SmartScreen.

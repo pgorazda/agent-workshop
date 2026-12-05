@@ -3,11 +3,11 @@
 //
 //   cd godot
 //   node tools/export.mjs --templates-only            # only get the export templates (about 1.3 GB download)
-//   node tools/export.mjs --platform windows          # out/export/windows/AgentWorkshop.exe
-//   node tools/export.mjs --platform linux            # out/export/linux/AgentWorkshop.x86_64
-//   node tools/export.mjs --platform macos            # out/export/macos/AgentWorkshop.zip (an .app inside, universal)
-//   node tools/export.mjs --platform windows-arm64    # out/export/windows-arm64/AgentWorkshop.exe
-//   node tools/export.mjs --platform linux-arm64      # out/export/linux-arm64/AgentWorkshop.arm64
+//   node tools/export.mjs --platform windows          # out/export/windows/agent-workshop.exe
+//   node tools/export.mjs --platform linux            # out/export/linux/agent-workshop
+//   node tools/export.mjs --platform macos            # out/export/macos/agent-workshop.zip (an .app inside, universal)
+//   node tools/export.mjs --platform windows-arm64    # out/export/windows-arm64/agent-workshop.exe
+//   node tools/export.mjs --platform linux-arm64      # out/export/linux-arm64/agent-workshop
 //   node tools/export.mjs --platform all              # all five
 //   options: --out <folder>  (default: out/export)   --debug  (a debug export instead of a release export)
 //
@@ -43,40 +43,42 @@ export const TEMPLATE_ARCHIVES = {
 /**
  * The export presets: the name in export_presets.cfg, the file name and the templates that the export needs.
  * `os` and `arch` name the app in a release file (see package.mjs). The macOS app is universal: it runs on Intel and on Apple silicon.
+ * The programs are named in lowercase with hyphens, like the bridge (`agent-workshop-bridge`). The Linux ones have no `.x86_64` or
+ * `.arm64` suffix: the archive name says the architecture. The macOS export is a zip that holds `Agent Workshop.app`.
  * The template names were checked in the file list of the official archive of 4.7.2.
  */
 export const PLATFORMS = {
   windows: {
     preset: 'Windows Desktop',
-    file: 'AgentWorkshop.exe',
+    file: 'agent-workshop.exe',
     os: 'windows',
     arch: 'x86_64',
     templates: ['windows_release_x86_64.exe', 'windows_debug_x86_64.exe', 'windows_release_x86_64_console.exe', 'windows_debug_x86_64_console.exe'],
   },
   'windows-arm64': {
     preset: 'Windows Desktop ARM64',
-    file: 'AgentWorkshop.exe',
+    file: 'agent-workshop.exe',
     os: 'windows',
     arch: 'arm64',
     templates: ['windows_release_arm64.exe', 'windows_debug_arm64.exe', 'windows_release_arm64_console.exe', 'windows_debug_arm64_console.exe'],
   },
   linux: {
     preset: 'Linux',
-    file: 'AgentWorkshop.x86_64',
+    file: 'agent-workshop',
     os: 'linux',
     arch: 'x86_64',
     templates: ['linux_release.x86_64', 'linux_debug.x86_64'],
   },
   'linux-arm64': {
     preset: 'Linux ARM64',
-    file: 'AgentWorkshop.arm64',
+    file: 'agent-workshop',
     os: 'linux',
     arch: 'arm64',
     templates: ['linux_release.arm64', 'linux_debug.arm64'],
   },
   macos: {
     preset: 'macOS',
-    file: 'AgentWorkshop.zip',
+    file: 'agent-workshop.zip',
     os: 'macos',
     arch: 'universal',
     templates: ['macos.zip'],

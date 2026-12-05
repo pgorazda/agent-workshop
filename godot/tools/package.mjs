@@ -3,17 +3,17 @@
 //
 //   cd godot
 //   node tools/export.mjs --platform all
-//   node tools/package.mjs --version 0.2.0            # out/release/AgentWorkshop-0.2.0-<os>-<arch>.zip|tar.gz and SHA256SUMS
+//   node tools/package.mjs --version 0.2.0            # out/release/agent-workshop-0.2.0-<os>-<arch>.zip|tar.gz and SHA256SUMS
 //   node tools/package.mjs --version 0.2.0 --bridge-in out/bridge      also the bridge archives (see below)
 //   options: --in <folder>  (default: out/export)   --out <folder>  (default: out/release)   --platform <name|all>
 //            --bridge-in <folder>  the bridge binaries: <folder>/<platform>/agent-workshop-bridge (.exe for Windows)
 //
-// One archive for each platform of export.mjs. The names are `AgentWorkshop-<version>-<os>-<arch>` with `.zip` (Windows and macOS)
+// One archive for each platform of export.mjs. The names are `agent-workshop-<version>-<os>-<arch>` with `.zip` (Windows and macOS)
 // or `.tar.gz` (Linux). Inside is one folder of the same name with the app, `LICENSE`, `LICENSE-ASSETS` and `THIRD-PARTY-NOTICES.txt`. The macOS app is
 // universal, so its file name says `macos-universal`. The Linux file gets the executable flag. The file SHA256SUMS lists the
 // SHA-256 hash of every archive in the format of `sha256sum -c`.
 //
-// With --bridge-in there is one more archive for each platform: `AgentWorkshopBridge-<version>-<os>-<arch>`, with the bridge
+// With --bridge-in there is one more archive for each platform: `agent-workshop-bridge-<version>-<os>-<arch>`, with the bridge
 // binary and `LICENSE` (the bridge is code, so no `LICENSE-ASSETS`). The bridge has its own archives, not the app's, so a person
 // downloads the bridge only if they want live events. The Linux and the macOS binary keep the executable flag.
 //
@@ -37,12 +37,12 @@ export const NOTICE_FILES = 'THIRD-PARTY-NOTICES.txt';
 export const APP_NOTICES_PATH = 'godot/THIRD-PARTY-NOTICES.txt';
 export const BRIDGE_NOTICES_PATH = 'bridge/THIRD-PARTY-NOTICES.txt';
 
-/** `AgentWorkshop-0.2.0-linux-arm64` */
+/** `agent-workshop-0.2.0-linux-arm64` */
 export function baseName(version, platform) {
   const spec = PLATFORMS[platform];
   if (!spec) throw new Error(`Unknown platform "${platform}".`);
   if (!SEMVER.test(version)) throw new Error(`"${version}" is not a version like 1.2.3.`);
-  return `AgentWorkshop-${version}-${spec.os}-${spec.arch}`;
+  return `agent-workshop-${version}-${spec.os}-${spec.arch}`;
 }
 
 /** The archive file name: `.tar.gz` for Linux, `.zip` for the others. */
@@ -57,9 +57,9 @@ export function bridgeFileName(platform) {
   return spec.os === 'windows' ? 'agent-workshop-bridge.exe' : 'agent-workshop-bridge';
 }
 
-/** `AgentWorkshopBridge-0.2.0-linux-arm64` */
+/** `agent-workshop-bridge-0.2.0-linux-arm64` */
 export function bridgeBaseName(version, platform) {
-  return baseName(version, platform).replace(/^AgentWorkshop-/, 'AgentWorkshopBridge-');
+  return baseName(version, platform).replace(/^agent-workshop-/, 'agent-workshop-bridge-');
 }
 
 /** The bridge archive file name: `.tar.gz` for Linux, `.zip` for the others. */
