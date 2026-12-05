@@ -7,11 +7,12 @@
 {"ts":1767261603000,"v":1,"framework":"opencode","session":"ses_root","agent":"main","type":"tool_end","id":"call_2","tool":"bash","ok":false,"error":"exit code 1"}
 {"ts":1767261603500,"v":1,"framework":"opencode","session":"ses_root","agent":"main","type":"tool_start","id":"call_3","tool":"task","category":"delegate","target":"Investigate failure"}
 {"ts":1767261604000,"v":1,"framework":"opencode","session":"ses_root","agent":"main","type":"subagent_start","id":"ses_child"}
-{"ts":1767261604500,"v":1,"framework":"opencode","session":"ses_root","agent":"ses_child","type":"tool_start","id":"call_4","tool":"grep","category":"search","target":"fixture"}
-{"ts":1767261605000,"v":1,"framework":"opencode","session":"ses_root","agent":"ses_child","type":"tool_end","id":"call_4","tool":"grep","ok":true}
-{"ts":1767261605500,"v":1,"framework":"opencode","session":"ses_root","agent":"main","type":"subagent_end","id":"ses_child"}
-{"ts":1767261606000,"v":1,"framework":"opencode","session":"ses_root","agent":"main","type":"tool_end","id":"call_3","tool":"task","ok":true}
-{"ts":1767261606500,"v":1,"framework":"opencode","session":"ses_root","agent":"main","type":"waiting_permission","message":"Run rm -rf build"}
+{"ts":1767261604500,"v":1,"framework":"opencode","session":"ses_root","agent":"ses_child","type":"thinking"}
+{"ts":1767261605000,"v":1,"framework":"opencode","session":"ses_root","agent":"ses_child","type":"tool_start","id":"call_4","tool":"grep","category":"search","target":"fixture"}
+{"ts":1767261605500,"v":1,"framework":"opencode","session":"ses_root","agent":"ses_child","type":"tool_end","id":"call_4","tool":"grep","ok":true}
+{"ts":1767261606000,"v":1,"framework":"opencode","session":"ses_root","agent":"main","type":"subagent_end","id":"ses_child"}
+{"ts":1767261606500,"v":1,"framework":"opencode","session":"ses_root","agent":"main","type":"tool_end","id":"call_3","tool":"task","ok":true}
 {"ts":1767261607000,"v":1,"framework":"opencode","session":"ses_root","agent":"main","type":"tool_start","id":"call_5","tool":"bash","category":"exec","target":"rm -rf build"}
-{"ts":1767261607500,"v":1,"framework":"opencode","session":"ses_root","agent":"main","type":"tool_end","id":"call_5","tool":"bash","ok":true}
-{"ts":1767261608000,"v":1,"framework":"opencode","session":"ses_root","agent":"main","type":"done"}
+{"ts":1767261607500,"v":1,"framework":"opencode","session":"ses_root","agent":"main","type":"waiting_permission","tool":"bash","message":"bash"}
+{"ts":1767261608000,"v":1,"framework":"opencode","session":"ses_root","agent":"main","type":"tool_end","id":"call_5","tool":"bash","ok":true}
+{"ts":1767261608500,"v":1,"framework":"opencode","session":"ses_root","agent":"main","type":"done"}
