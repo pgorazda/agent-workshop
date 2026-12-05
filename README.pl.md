@@ -22,7 +22,7 @@ Ten projekt powstał głównie dla zabawy. To sposób, by oglądać pracę agent
 
 ## Wypróbuj aplikację
 
-1. Pobierz aplikację dla swojego systemu z [najnowszego wydania](https://github.com/pgorazda/agent-workshop/releases/latest) (`AgentWorkshop-<wersja>-<system>`) i rozpakuj ją.
+1. Pobierz aplikację dla swojego systemu z [najnowszego wydania](https://github.com/pgorazda/agent-workshop/releases/latest) (`agent-workshop-<wersja>-<system>`) i rozpakuj ją.
 2. Uruchom ją. Aplikacje nie są podpisane: na macOS kliknij ją prawym przyciskiem i wybierz Otwórz, w Windows w SmartScreen wybierz "Więcej informacji", a potem "Uruchom mimo to".
 3. Naciśnij **D** i wybierz scenę. Każda scena to zmyślona sesja, która gra bez pośrednika i bez agenta.
 
@@ -30,7 +30,7 @@ Ten projekt powstał głównie dla zabawy. To sposób, by oglądać pracę agent
 
 Potrzebujesz aplikacji (patrz wyżej), pośrednika i małego forwardera dla swojego agenta.
 
-**1. Uruchom pośrednika.** Pobierz `AgentWorkshopBridge-<wersja>-<system>` z tego samego wydania, rozpakuj i uruchom:
+**1. Uruchom pośrednika.** Pobierz `agent-workshop-bridge-<wersja>-<system>` z tego samego wydania, rozpakuj i uruchom:
 
 ```bash
 ./agent-workshop-bridge serve        # nasłuchuje na http://127.0.0.1:8787

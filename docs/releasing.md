@@ -6,17 +6,19 @@ A release is made by a tag. The workflow `.github/workflows/release.yml` builds 
 
 | File | System |
 |---|---|
-| `AgentWorkshop-<version>-windows-x86_64.zip` | Windows, Intel or AMD |
-| `AgentWorkshop-<version>-windows-arm64.zip` | Windows on ARM |
-| `AgentWorkshop-<version>-linux-x86_64.tar.gz` | Linux, Intel or AMD |
-| `AgentWorkshop-<version>-linux-arm64.tar.gz` | Linux on ARM |
-| `AgentWorkshop-<version>-macos-universal.zip` | macOS, Intel and Apple silicon (one app for both) |
-| `AgentWorkshopBridge-<version>-windows-x86_64.zip` | The bridge, Windows, Intel or AMD |
-| `AgentWorkshopBridge-<version>-windows-arm64.zip` | The bridge, Windows on ARM |
-| `AgentWorkshopBridge-<version>-linux-x86_64.tar.gz` | The bridge, Linux, Intel or AMD (a static binary) |
-| `AgentWorkshopBridge-<version>-linux-arm64.tar.gz` | The bridge, Linux on ARM (a static binary) |
-| `AgentWorkshopBridge-<version>-macos-universal.zip` | The bridge, macOS, Intel and Apple silicon (one file for both) |
+| `agent-workshop-<version>-windows-x86_64.zip` | Windows, Intel or AMD |
+| `agent-workshop-<version>-windows-arm64.zip` | Windows on ARM |
+| `agent-workshop-<version>-linux-x86_64.tar.gz` | Linux, Intel or AMD |
+| `agent-workshop-<version>-linux-arm64.tar.gz` | Linux on ARM |
+| `agent-workshop-<version>-macos-universal.zip` | macOS, Intel and Apple silicon (one app for both) |
+| `agent-workshop-bridge-<version>-windows-x86_64.zip` | The bridge, Windows, Intel or AMD |
+| `agent-workshop-bridge-<version>-windows-arm64.zip` | The bridge, Windows on ARM |
+| `agent-workshop-bridge-<version>-linux-x86_64.tar.gz` | The bridge, Linux, Intel or AMD (a static binary) |
+| `agent-workshop-bridge-<version>-linux-arm64.tar.gz` | The bridge, Linux on ARM (a static binary) |
+| `agent-workshop-bridge-<version>-macos-universal.zip` | The bridge, macOS, Intel and Apple silicon (one file for both) |
 | `SHA256SUMS` | The SHA-256 hash of each file |
+
+The files and the programs in them are named in lowercase with hyphens: the app is `agent-workshop` (`agent-workshop.exe` on Windows) and the bridge is `agent-workshop-bridge`. The Linux app has no `.x86_64` or `.arm64` suffix, because the archive name already says the architecture. The macOS app is `Agent Workshop.app`, as Mac apps are named.
 
 Each app archive holds one folder with the app, `LICENSE` and `LICENSE-ASSETS`. Each bridge archive holds one folder with the program `agent-workshop-bridge` (`.exe` on Windows) and `LICENSE` (the bridge is code, so it has no `LICENSE-ASSETS`). The bridge is a separate program that needs no Node or other runtime; people download it only when they want live events. The apps and the bridge are **not signed or notarized**. The release notes tell the user what to expect (Windows SmartScreen, macOS Gatekeeper). The macOS bridge has a local (ad-hoc) signature, which Apple silicon needs to run a program at all; it is not a developer signature, so Gatekeeper still asks. The files also have a build attestation: `gh attestation verify <file> --repo <owner>/<repo>`.
 

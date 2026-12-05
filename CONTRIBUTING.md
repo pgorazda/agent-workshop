@@ -72,7 +72,7 @@ cd godot && node tools/record.mjs --scene multi --stills 19.5 --no-switch  # a s
 ## Build the apps and release
 
 ```bash
-cd godot && node tools/export.mjs --platform windows     # out/export/windows/AgentWorkshop.exe
+cd godot && node tools/export.mjs --platform windows     # out/export/windows/agent-workshop.exe
 # also: windows-arm64, linux, linux-arm64, macos (universal), all
 ```
 

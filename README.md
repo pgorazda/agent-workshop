@@ -22,7 +22,7 @@ Agent Workshop is an independent project. It is not made, endorsed or sponsored 
 
 ## Try the app
 
-1. Download the app for your system from the [latest release](https://github.com/pgorazda/agent-workshop/releases/latest) (`AgentWorkshop-<version>-<system>`) and unpack it.
+1. Download the app for your system from the [latest release](https://github.com/pgorazda/agent-workshop/releases/latest) (`agent-workshop-<version>-<system>`) and unpack it.
 2. Start it. The apps are not signed: on macOS right-click the app and choose Open, on Windows choose "More info" and then "Run anyway" in SmartScreen.
 3. Press **D** and pick a scene. Each scene is a made-up session that plays with no bridge and no agent.
 
@@ -30,7 +30,7 @@ Agent Workshop is an independent project. It is not made, endorsed or sponsored 
 
 You need the app (above), the bridge, and a small forwarder for your agent.
 
-**1. Start the bridge.** Download `AgentWorkshopBridge-<version>-<system>` from the same release, unpack it and run:
+**1. Start the bridge.** Download `agent-workshop-bridge-<version>-<system>` from the same release, unpack it and run:
 
 ```bash
 ./agent-workshop-bridge serve        # listens on http://127.0.0.1:8787
