@@ -42,6 +42,8 @@ Na macOS po rozpakowaniu uruchom raz `xattr -d com.apple.quarantine agent-worksh
 
 **3. Podłącz agenta.** Wybierz go w [docs/adapters.md](docs/adapters.md): Claude Code (hooki), OpenCode (wtyczka), Pi (rozszerzenie albo potok JSON) lub Hermes Agent (skrypt hooka). Każdy wymaga skopiowania jednego pliku albo scalenia jednej konfiguracji.
 
+Aby szybko wypróbować to z Claude Code, uruchom Claude Code w folderze tego repozytorium. Hooki są już w `.claude/settings.json`, więc pomijasz krok 3.
+
 Agent może działać na innym komputerze, na przykład przez SSH: zobacz [docs/deployments.md](docs/deployments.md) (po angielsku): jeden komputer, wspólny pośrednik, agent zdalny, ekran zespołu i kontener.
 
 Nie masz agenta pod ręką? Odtwórz nagraną sesję, przy działającej aplikacji:
@@ -108,6 +110,7 @@ bridge/      pośrednik w Rust: sprawdzanie schematu, adaptery, serwer, CLI, tes
 adapters/    forwardery działające w agencie lub obok niego, i ich testy
 godot/       aplikacja: projekt, sceny, narzędzia i testy (godot/art/ zawiera grafikę i dźwięk)
 docs/        dokumenty dla użytkowników i współtwórców
+.claude/     hooki Claude Code dla tego folderu (takie same jak w adapters/claude-code/settings.example.json)
 ```
 
 ## Licencja
