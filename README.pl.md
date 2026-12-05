@@ -89,7 +89,8 @@ Jeden pośrednik może obsługiwać wielu agentów i wiele aplikacji naraz: każ
 | Część | Stan |
 |---|---|
 | Schemat zdarzeń v1, pośrednik (Rust, jeden plik wykonywalny na system) i adaptery dla Claude Code, OpenCode, Pi i Hermes | Gotowe i przetestowane |
-| Wtyczka OpenCode, rozszerzenie Pi, skrypt hooka Hermes | Napisane na podstawie opublikowanych dokumentów i typów, przetestowane na fixture'ach. **Jeszcze nie uruchomione w prawdziwym OpenCode, Pi ani Hermes** |
+| Wtyczka OpenCode | Potwierdzono odbiór zdarzeń narzędzi na żywo w OpenCode 2.4.5. Obsługę wersji 1.19.6 przetestowano na danych przykładowych |
+| Rozszerzenie Pi, skrypt hooka Hermes | Przetestowane na danych przykładowych. Jeszcze nie uruchomione w Pi ani Hermes |
 | Aplikacja (Godot): sesje na żywo, areny, dźwięk, siedem scen demo | Gotowa na komputery. Na prawdziwym sprzęcie uruchomiono tylko aplikację na Windows x86_64. Niezrobione: podpisywanie, tablety i telefony |
 
 Znane ograniczenia adapterów są w [docs/adapters.md](docs/adapters.md#known-limits).

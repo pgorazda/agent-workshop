@@ -1,6 +1,5 @@
 // The OpenCode plugin (adapters/opencode/arena.js) posts a reduced event stream to the real bridge,
-// which maps it to the same canonical events as the raw stream. Both session runtimes of OpenCode
-// are covered: the message runtime and the event runtime (session.next.*).
+// which maps V2 events and both 1.19.6 session runtimes to canonical events.
 //
 //   node --test 'adapters/test/*.test.mjs'        (Node 22 or later; builds the bridge with cargo when needed)
 
@@ -71,13 +70,71 @@ const PRIVATE = [
 
 before(() => ensureBridgeBuilt());
 
-test('the plugin is one default export with an id and a server function', async () => {
+test('the plugin has a single definition for both OpenCode versions', async () => {
   const mod = await import('../opencode/arena.js');
   assert.deepEqual(Object.keys(mod), ['default']);
   assert.equal(mod.default.id, 'agent-workshop');
+  assert.equal(typeof mod.default.setup, 'function');
   assert.equal(typeof mod.default.server, 'function');
   const hooks = await mod.default.server({}, {});
   assert.deepEqual(Object.keys(hooks), ['event']);
+});
+
+test('V2 subscribes at the project location and sends only reduced events to the bridge', async (t) => {
+  const bridge = await startBridge();
+  t.after(() => bridge.stop());
+  process.env.ARENA_BRIDGE_HTTP = `http://127.0.0.1:${bridge.port}`;
+  const client = await openClient(bridge.port);
+  t.after(() => client.close());
+  const location = { directory: '/project' };
+  const privateText = 'must stay inside OpenCode';
+  const tool = { assistantMessageID: 'm', id: 'call' };
+  let signal;
+  let sequence = 0;
+  const event = (type, data = {}) => ({ id: `evt-${++sequence}`, type, location, data: { sessionID: 's', ...data } });
+  const { default: plugin } = await import('../opencode/arena.js');
+  const posted = t.mock.method(globalThis, 'fetch');
+  const dispose = plugin.setup({
+    location,
+    event: {
+      async *subscribe(options) {
+        signal = options.signal;
+        yield { ...event('session.created'), location: { directory: '/other' } };
+        yield event('session.created', { title: privateText });
+        yield event('session.execution.started');
+        yield event('session.reasoning.started');
+        yield event('session.tool.input.started', { ...tool, name: 'read' });
+        yield event('session.tool.called', { ...tool, input: { path: '/project/app.py', contents: privateText } });
+        yield event('permission.asked', { action: 'read', resources: [privateText] });
+        yield event('session.tool.failed', { ...tool, error: { message: privateText } });
+        yield event('session.created', { sessionID: 'kid', parentID: 's' });
+        yield event('session.execution.succeeded', { sessionID: 'kid' });
+        yield { ...event('session.execution.failed', { error: { message: privateText } }), location: undefined };
+        yield event('session.idle');
+        yield event('session.shell.started', { shell: { id: 'sh', command: 'git status' } });
+        yield event('session.shell.ended', { shell: { id: 'sh', status: 'exited', exit: 0 }, output: privateText });
+        yield event('session.reasoning.started', { sessionID: 'second' });
+        yield { ...event('session.status', { sessionID: 'unrelated', status: { type: 'idle' } }), location: undefined };
+        yield { ...event('session.status', { sessionID: 'second', status: { type: 'idle' } }), location: undefined };
+        yield event('session.idle', { sessionID: 'second' });
+        await new Promise((resolve) => signal.addEventListener('abort', resolve, { once: true }));
+      },
+    },
+  });
+  t.after(dispose);
+  const expected = ['session_start', 'thinking', 'thinking', 'tool_start:read:app.py', 'waiting_permission',
+    'tool_end(fail)', 'subagent_start', 'subagent_end', 'error', 'done', 'tool_start:exec:git status', 'tool_end',
+    'thinking', 'done'];
+  const events = await client.waitFor(expected.length);
+  assert.deepEqual(events.map(summarize), expected);
+  assert.ok(events.slice(0, -2).every((e) => e.session === 's'));
+  assert.ok(events.slice(-2).every((e) => e.session === 'second'));
+  assert.equal(events[4].tool, 'read');
+  const bodies = posted.mock.calls.map(({ arguments: [, init] }) => init.body);
+  assert.ok(!bodies.join('').includes('unrelated'));
+  assert.ok(!bodies.join('').includes(privateText));
+  dispose();
+  assert.ok(signal.aborted);
 });
 
 for (const [name, file, expected, session] of [

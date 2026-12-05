@@ -187,7 +187,7 @@ func _update_room(stage: RoomStageArt, letter: String, solo: bool, director: Ref
 		var focused: RefCounted = PenguinView.actor_with_number(actors, int(focus_number)) if focus_number != null else null
 		if stage.solo:
 			focused = PenguinView.main_actor(actors)
-		stage.focus_label = director.activity_log.focus_label(focused.key) if focused != null else { }
+		stage.focus_label = director.activity_log.focus_label(focused.key, now) if focused != null else { }
 	stage.set_penguins(PenguinView.crowd_of(actors, focus_number))
 	rooms_updated += 1
 
