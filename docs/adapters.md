@@ -17,6 +17,12 @@ Live, in your own projects: merge the hooks from [`adapters/claude-code/settings
 
 Each hook posts its payload to the bridge with `curl`, with a 1 second timeout and `|| true`, so a bridge that is down never blocks the agent.
 
+What the hooks show:
+
+- **Subagents.** A hook that fires inside a subagent carries the subagent's `agent_id`. The bridge sends those calls as the subagent's own, so its helper penguin does the real work and the main penguin keeps doing the main agent's work. `SubagentStart` and `SubagentStop` bring the helper in and take it out. Several subagents can run at once, and a background subagent can go on after the turn ends.
+- **Permission prompts.** `PermissionRequest` sends the penguin to the sign post when the prompt opens. Claude Code also sends a `Notification` about the prompt a few seconds later. The bridge ignores that notification in a session that sends `PermissionRequest`, and uses it in a session that does not.
+- **Hooks added later.** If you merged the hooks before `SubagentStart` and `PermissionRequest` were in the example, merge them again. Without `SubagentStart`, a helper comes in at the subagent's first call. Without `PermissionRequest`, the penguin goes to the sign post only when the notification comes.
+
 Replay a recorded session (timing kept, `--speed 0` for no delays). Your own sessions are in `~/.claude/projects/<project>/<session>.jsonl`:
 
 ```bash
@@ -85,7 +91,9 @@ Avoid `--host 0.0.0.0`. The bridge has no authentication: anyone who can reach t
 
 ## Known limits
 
-- Claude Code hook payloads do not say which subagent made a call. Subagent work shows as a helper penguin that looks busy, not as that subagent's real calls. OpenCode and Hermes report subagent sessions, so their subagents show their real work.
+- Claude Code: the subagent fields (`agent_id` in tool hooks, `SubagentStart`, `SubagentStop`) were verified live with Claude Code 2.1.337. A version that does not send `agent_id` shows a subagent's calls on the main penguin, with no helper.
+- Claude Code: `PreToolUse` fires when Claude has written the whole input of a call. A call that writes a large file therefore reaches the app only after Claude has written the content, while Claude's own window shows it from the start.
+- Claude Code: `PermissionRequest` is tested with fixtures only. It is not verified in the desktop app or the IDE extensions, where permission prompts work differently. Where it does not fire, the sign post waits for the notification.
 - The Pi extension is tested with fixtures and has been manually verified in a live session with Pi 1.8.0 (`@earendil-works/pi-coding-agent`). The Pi JSON pipe (`@mariozechner/pi-coding-agent` 0.73.1) is tested with made-up events only.
 - Hermes: the hook payload carries whole tool outputs, so the bridge accepts up to 10 MB per post and forwards only a few fields. Approval prompts carry no session id and are attributed to the session seen last, which can be wrong when several Hermes sessions run at once. Hermes sends a subagent's tool calls with the child session id (verified live with 0.23.6). `pre_llm_call` is not used because it carries the whole conversation; "thinking" comes from the first API call of each turn.
 - OpenCode: `permission.asked` and `permission.v2.asked` are the permission signals. Only the kind of permission (for example `bash` or `edit`) is sent, not its patterns. `question.asked` is not used: the `question` tool already sends the penguin to the sign post.

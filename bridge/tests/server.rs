@@ -282,16 +282,33 @@ async fn adapters_keep_their_state_between_requests() {
         payload
     };
     let url = format!("{}/hook/claude-code", running.http);
+    // The first call of a subagent opens its helper; the second call does not open another one.
+    for id in ["tu1", "tu2"] {
+        post(
+            &url,
+            &hook(json!({"hook_event_name": "PreToolUse", "agent_id": "ag1", "tool_name": "Read", "tool_use_id": id})),
+        )
+        .await;
+    }
+    let start = client.next().await;
+    assert_eq!(
+        (&start["type"], &start["id"]),
+        (&json!("subagent_start"), &json!("ag1"))
+    );
+    for id in ["tu1", "tu2"] {
+        let call = client.next().await;
+        assert_eq!(
+            (&call["type"], &call["agent"], &call["id"]),
+            (&json!("tool_start"), &json!("ag1"), &json!(id))
+        );
+    }
     post(
         &url,
-        &hook(json!({"hook_event_name": "PreToolUse", "tool_name": "Task", "tool_use_id": "sub1"})),
+        &hook(json!({"hook_event_name": "SubagentStop", "agent_id": "ag1"})),
     )
     .await;
-    assert_eq!(client.next().await["type"], "tool_start");
-    assert_eq!(client.next().await["type"], "subagent_start");
-    post(&url, &hook(json!({"hook_event_name": "SubagentStop"}))).await;
     let end = client.next().await;
-    assert_eq!((&end["type"], &end["id"]), (&json!("subagent_end"), &json!("sub1")));
+    assert_eq!((&end["type"], &end["id"]), (&json!("subagent_end"), &json!("ag1")));
     running.bridge.close().await;
 }
 

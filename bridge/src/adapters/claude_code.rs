@@ -1,9 +1,13 @@
 //! Claude Code adapter: turns hook payloads (live) and transcript lines (replay)
 //! into canonical Agent Workshop events.
 //!
-//! Hook payload fields used: `hook_event_name`, `session_id`, `tool_name`, `tool_input`,
-//! `tool_response`, `tool_use_id`, `message`. Field availability differs between Claude Code
-//! versions, so every field is treated as optional.
+//! Hook payload fields used: `hook_event_name`, `session_id`, `agent_id`, `tool_name`,
+//! `tool_input`, `tool_response`, `tool_use_id`, `message`. Field availability differs between
+//! Claude Code versions, so every field is treated as optional.
+//!
+//! Subagents: a hook that fires inside a subagent carries the subagent's `agent_id`. Its events
+//! use that id as their `agent`, and `subagent_start` / `subagent_end` use it as their `id`, so
+//! the app shows the subagent's own calls on its helper penguin.
 
 use crate::categories::category_for;
 use crate::event::{base, with, with_str, with_text};
@@ -15,6 +19,23 @@ use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
 const FRAMEWORK: &str = "claude-code";
+
+/// Tools that are not work that the user would see: a subagent hands its report back with
+/// `SubagentHandback`. Their calls make no events.
+const IGNORED_TOOLS: &[&str] = &["SubagentHandback"];
+
+fn is_ignored_tool(tool: Option<&Value>) -> bool {
+    tool.and_then(Value::as_str)
+        .is_some_and(|name| IGNORED_TOOLS.contains(&name))
+}
+
+/// The subagent that a hook fired in, or `None` for the main agent.
+fn agent_id_of(payload: &Value) -> Option<String> {
+    get(payload, "agent_id")
+        .and_then(Value::as_str)
+        .filter(|id| !id.is_empty())
+        .map(str::to_string)
+}
 
 /// Best effort: a hook response has no single failure flag across tools and versions.
 pub fn response_failed(response: Option<&Value>) -> bool {
@@ -39,11 +60,12 @@ fn contains_permission(text: &str) -> bool {
     text.to_lowercase().contains("permission")
 }
 
-/// The live adapter. It keeps a small per-session stack of open subagents.
+/// The live adapter. For each session it keeps the subagents that have a helper, and whether the
+/// session sends `PermissionRequest`.
 #[derive(Default)]
 pub struct ClaudeCodeAdapter {
-    open_subagents: HashMap<String, Vec<Value>>,
-    counter: u64,
+    open_subagents: HashMap<String, HashSet<String>>,
+    permission_requests: HashSet<String>,
 }
 
 impl ClaudeCodeAdapter {
@@ -58,17 +80,48 @@ impl ClaudeCodeAdapter {
         let session = non_nullish(get(payload, "session_id"))
             .cloned()
             .unwrap_or_else(|| s("unknown"));
+        let session_key = key_of(&session);
         let main = s("main");
-        let ev = |kind: &str| base(FRAMEWORK, &session, &main, kind);
+        let subagent = agent_id_of(payload);
+        let agent = subagent.clone().map(Value::String).unwrap_or_else(|| main.clone());
+        let ev = |kind: &str| base(FRAMEWORK, &session, &agent, kind);
         let tool = get(payload, "tool_name");
         let name = get(payload, "hook_event_name").and_then(Value::as_str).unwrap_or("");
 
         match name {
-            "SessionStart" => vec![Value::Object(ev("session_start"))],
+            "SessionStart" => {
+                self.open_subagents.remove(&session_key);
+                self.permission_requests.remove(&session_key);
+                return vec![Value::Object(ev("session_start"))];
+            }
+            "SubagentStart" => {
+                return match subagent {
+                    Some(id) => self.open_subagent(&session, &id).into_iter().collect(),
+                    None => Vec::new(),
+                };
+            }
+            "SubagentStop" => {
+                let Some(id) = subagent else {
+                    return Vec::new();
+                };
+                let was_open = self
+                    .open_subagents
+                    .get_mut(&session_key)
+                    .is_some_and(|open| open.remove(&id));
+                if !was_open {
+                    return Vec::new();
+                }
+                let end = base(FRAMEWORK, &session, &main, "subagent_end");
+                return vec![Value::Object(with(end, "id", Some(Value::String(id))))];
+            }
+            _ => {}
+        }
+
+        let events: Vec<Value> = match name {
             "UserPromptSubmit" => vec![Value::Object(ev("thinking"))],
 
             "PreToolUse" => {
-                if !truthy(tool) {
+                if !truthy(tool) || is_ignored_tool(tool) {
                     return Vec::new();
                 }
                 let category = category_for(FRAMEWORK, tool.and_then(Value::as_str));
@@ -77,26 +130,11 @@ impl ClaudeCodeAdapter {
                 e = with(e, "tool", tool.cloned());
                 e = with_str(e, "category", Some(category));
                 e = with_text(e, "target", describe_target(get(payload, "tool_input")));
-                let mut events = vec![Value::Object(e)];
-                if category == "delegate" {
-                    let id = match non_nullish(get(payload, "tool_use_id")) {
-                        Some(id) => id.clone(),
-                        None => {
-                            self.counter += 1;
-                            Value::String(format!("sub-{}", self.counter))
-                        }
-                    };
-                    self.open_subagents
-                        .entry(key_of(&session))
-                        .or_default()
-                        .push(id.clone());
-                    events.push(Value::Object(with(ev("subagent_start"), "id", Some(id))));
-                }
-                events
+                vec![Value::Object(e)]
             }
 
             "PostToolUse" => {
-                if !truthy(tool) {
+                if !truthy(tool) || is_ignored_tool(tool) {
                     return Vec::new();
                 }
                 let response = get(payload, "tool_response");
@@ -109,7 +147,7 @@ impl ClaudeCodeAdapter {
             }
 
             "PostToolUseFailure" => {
-                if !truthy(tool) {
+                if !truthy(tool) || is_ignored_tool(tool) {
                     return Vec::new();
                 }
                 let mut e = ev("tool_end");
@@ -120,10 +158,20 @@ impl ClaudeCodeAdapter {
                 vec![Value::Object(with(e, "error", error))]
             }
 
+            // Sent the moment a permission dialog opens. The Notification about the same dialog
+            // comes seconds later, so a session that sends this one ignores those.
+            "PermissionRequest" => {
+                self.permission_requests.insert(session_key.clone());
+                let mut e = ev("waiting_permission");
+                e = with(e, "tool", tool.filter(|t| t.is_string()).cloned());
+                e = with_text(e, "target", describe_target(get(payload, "tool_input")));
+                vec![Value::Object(e)]
+            }
+
             "Notification" => {
                 let message = get(payload, "message");
                 let text = to_js_string(non_nullish(message).or(Some(&s(""))));
-                if contains_permission(&text) {
+                if contains_permission(&text) && !self.permission_requests.contains(&session_key) {
                     vec![Value::Object(with(
                         ev("waiting_permission"),
                         "message",
@@ -134,23 +182,35 @@ impl ClaudeCodeAdapter {
                 }
             }
 
-            "SubagentStop" => {
-                let id = self
-                    .open_subagents
-                    .entry(key_of(&session))
-                    .or_default()
-                    .pop()
-                    .unwrap_or_else(|| s("unknown"));
-                vec![Value::Object(with(ev("subagent_end"), "id", Some(id)))]
-            }
-
-            "Stop" => {
-                self.open_subagents.remove(&key_of(&session));
-                vec![Value::Object(ev("done"))]
-            }
+            // A background subagent can go on after the main agent's turn ends: its helper stays.
+            "Stop" => vec![Value::Object(ev("done"))],
 
             _ => Vec::new(),
+        };
+
+        // The first event of a subagent that has no helper yet opens one (when the settings have
+        // no SubagentStart hook, or it was missed).
+        match subagent {
+            Some(id) if !events.is_empty() => {
+                let mut out: Vec<Value> = self.open_subagent(&session, &id).into_iter().collect();
+                out.extend(events);
+                out
+            }
+            _ => events,
         }
+    }
+
+    /// The `subagent_start` of a subagent, or `None` when it has a helper already.
+    fn open_subagent(&mut self, session: &Value, id: &str) -> Option<Value> {
+        let added = self
+            .open_subagents
+            .entry(key_of(session))
+            .or_default()
+            .insert(id.to_string());
+        added.then(|| {
+            let start = base(FRAMEWORK, session, &s("main"), "subagent_start");
+            Value::Object(with(start, "id", Some(Value::String(id.to_string()))))
+        })
     }
 }
 
@@ -168,6 +228,7 @@ pub fn transcript_to_events(text: &str) -> Vec<Value> {
     let mut last_ts: Option<i64> = None;
     let mut last_session = s("replay");
     let mut delegate_ids: HashSet<String> = HashSet::new();
+    let mut ignored_ids: HashSet<String> = HashSet::new();
 
     for raw in text.split('\n') {
         let line = raw.trim_matches(|c: char| c.is_whitespace() || c == '\u{feff}');
@@ -212,6 +273,12 @@ pub fn transcript_to_events(text: &str) -> Vec<Value> {
                         events.push(Value::Object(stamp(mk("thinking"))));
                     } else if block_type == Some("tool_use") && truthy(get(block, "name")) {
                         let name = get(block, "name");
+                        if is_ignored_tool(name) {
+                            if let Some(id) = non_nullish(get(block, "id")) {
+                                ignored_ids.insert(key_of(id));
+                            }
+                            continue;
+                        }
                         let category = category_for(FRAMEWORK, name.and_then(Value::as_str));
                         let mut e = mk("tool_start");
                         e = with(e, "id", get(block, "id").cloned());
@@ -237,6 +304,9 @@ pub fn transcript_to_events(text: &str) -> Vec<Value> {
                             continue;
                         }
                         let tool_use_id = get(block, "tool_use_id");
+                        if tool_use_id.is_some_and(|id| ignored_ids.remove(&key_of(id))) {
+                            continue;
+                        }
                         let ok = get(block, "is_error") != Some(&Value::Bool(true));
                         let mut e = mk("tool_end");
                         e = with(e, "id", tool_use_id.cloned());
@@ -353,43 +423,233 @@ mod tests {
         assert_eq!(end(json!({"error": "x"}))[0]["ok"], false);
     }
 
+    fn kinds(events: &[Value]) -> Vec<String> {
+        events
+            .iter()
+            .map(|e| format!("{}:{}", e["type"].as_str().unwrap(), e["agent"].as_str().unwrap()))
+            .collect()
+    }
+
     #[test]
-    fn task_opens_a_subagent_and_subagent_stop_closes_it() {
+    fn the_task_tool_of_the_main_agent_is_only_a_call() {
         let mut adapter = ClaudeCodeAdapter::new();
         let start = adapter.from_hook(&hook(
             "PreToolUse",
-            json!({"tool_name": "Task", "tool_use_id": "sub1", "tool_input": {"description": "x"}}),
+            json!({"tool_name": "Task", "tool_use_id": "tu1", "tool_input": {"description": "x"}}),
         ));
-        let kinds: Vec<_> = start.iter().map(|e| e["type"].as_str().unwrap().to_string()).collect();
-        assert_eq!(kinds, ["tool_start", "subagent_start"]);
-        assert_eq!(start[1]["id"], "sub1");
-        let stop = adapter.from_hook(&hook("SubagentStop", json!({})));
-        assert_eq!(
-            (stop[0]["type"].clone(), stop[0]["id"].clone()),
-            (json!("subagent_end"), json!("sub1"))
-        );
-        let all: Vec<Value> = [start, stop].concat();
+        assert_eq!(kinds(&start), ["tool_start:main"]);
+        assert_eq!(start[0]["category"], "delegate");
+    }
+
+    #[test]
+    fn subagent_start_opens_a_helper_and_its_calls_use_the_agent_id() {
+        let mut adapter = ClaudeCodeAdapter::new();
+        let start = adapter.from_hook(&hook(
+            "SubagentStart",
+            json!({"agent_id": "ag1", "agent_type": "Explore"}),
+        ));
+        assert_eq!(kinds(&start), ["subagent_start:main"]);
+        assert_eq!(start[0]["id"], "ag1");
+        let call = adapter.from_hook(&hook(
+            "PreToolUse",
+            json!({"agent_id": "ag1", "tool_name": "Read", "tool_use_id": "tu2", "tool_input": {"file_path": "/repo/a.py"}}),
+        ));
+        assert_eq!(kinds(&call), ["tool_start:ag1"]);
+        let end = adapter.from_hook(&hook(
+            "PostToolUse",
+            json!({"agent_id": "ag1", "tool_name": "Read", "tool_use_id": "tu2"}),
+        ));
+        assert_eq!(kinds(&end), ["tool_end:ag1"]);
+        let stop = adapter.from_hook(&hook("SubagentStop", json!({"agent_id": "ag1"})));
+        assert_eq!(kinds(&stop), ["subagent_end:main"]);
+        assert_eq!(stop[0]["id"], "ag1");
+        let all: Vec<Value> = [start, call, end, stop].concat();
         assert_all_valid(&all);
     }
 
     #[test]
-    fn a_task_without_a_tool_use_id_gets_a_counted_id_and_an_empty_stack_gives_unknown() {
+    fn the_first_call_of_a_subagent_without_subagent_start_opens_its_helper_first() {
         let mut adapter = ClaudeCodeAdapter::new();
-        let first = adapter.from_hook(&hook("PreToolUse", json!({"tool_name": "Task"})));
-        let second = adapter.from_hook(&hook("PreToolUse", json!({"tool_name": "Task", "tool_use_id": null})));
-        assert_eq!(first[1]["id"], "sub-1");
-        assert_eq!(second[1]["id"], "sub-2");
-        assert_eq!(adapter.from_hook(&hook("SubagentStop", json!({})))[0]["id"], "sub-2");
-        assert_eq!(adapter.from_hook(&hook("SubagentStop", json!({})))[0]["id"], "sub-1");
-        assert_eq!(adapter.from_hook(&hook("SubagentStop", json!({})))[0]["id"], "unknown");
+        let call = adapter.from_hook(&hook(
+            "PreToolUse",
+            json!({"agent_id": "ag1", "tool_name": "Grep", "tool_use_id": "tu1"}),
+        ));
+        assert_eq!(kinds(&call), ["subagent_start:main", "tool_start:ag1"]);
+        assert_eq!(call[0]["id"], "ag1");
+        let next = adapter.from_hook(&hook(
+            "PostToolUse",
+            json!({"agent_id": "ag1", "tool_name": "Grep", "tool_use_id": "tu1"}),
+        ));
+        assert_eq!(kinds(&next), ["tool_end:ag1"]);
+        assert!(
+            adapter
+                .from_hook(&hook("SubagentStart", json!({"agent_id": "ag1"})))
+                .is_empty(),
+            "a late SubagentStart opens no second helper"
+        );
     }
 
     #[test]
-    fn stop_forgets_the_open_subagents_of_the_session() {
+    fn subagent_stop_closes_the_subagent_that_stopped_and_not_the_last_one_opened() {
         let mut adapter = ClaudeCodeAdapter::new();
-        adapter.from_hook(&hook("PreToolUse", json!({"tool_name": "Task", "tool_use_id": "a"})));
-        adapter.from_hook(&hook("Stop", json!({})));
-        assert_eq!(adapter.from_hook(&hook("SubagentStop", json!({})))[0]["id"], "unknown");
+        adapter.from_hook(&hook("SubagentStart", json!({"agent_id": "first"})));
+        adapter.from_hook(&hook("SubagentStart", json!({"agent_id": "second"})));
+        let stop = adapter.from_hook(&hook("SubagentStop", json!({"agent_id": "first"})));
+        assert_eq!(stop[0]["id"], "first");
+        let stop = adapter.from_hook(&hook("SubagentStop", json!({"agent_id": "second"})));
+        assert_eq!(stop[0]["id"], "second");
+    }
+
+    #[test]
+    fn a_subagent_stop_of_no_open_helper_or_without_an_agent_id_makes_no_event() {
+        let mut adapter = ClaudeCodeAdapter::new();
+        assert!(adapter.from_hook(&hook("SubagentStop", json!({}))).is_empty());
+        assert!(
+            adapter
+                .from_hook(&hook("SubagentStop", json!({"agent_id": "x"})))
+                .is_empty()
+        );
+        assert!(adapter.from_hook(&hook("SubagentStart", json!({}))).is_empty());
+        assert!(
+            adapter
+                .from_hook(&hook("SubagentStart", json!({"agent_id": ""})))
+                .is_empty()
+        );
+        adapter.from_hook(&hook("SubagentStart", json!({"agent_id": "a"})));
+        adapter.from_hook(&hook("SubagentStop", json!({"agent_id": "a"})));
+        assert!(
+            adapter
+                .from_hook(&hook("SubagentStop", json!({"agent_id": "a"})))
+                .is_empty(),
+            "a second stop of the same subagent"
+        );
+    }
+
+    #[test]
+    fn a_helper_stays_open_after_the_turn_ends_and_a_new_session_start_forgets_it() {
+        let mut adapter = ClaudeCodeAdapter::new();
+        adapter.from_hook(&hook("SubagentStart", json!({"agent_id": "bg"})));
+        assert_eq!(kinds(&adapter.from_hook(&hook("Stop", json!({})))), ["done:main"]);
+        assert_eq!(
+            adapter.from_hook(&hook("SubagentStop", json!({"agent_id": "bg"})))[0]["id"],
+            "bg"
+        );
+        adapter.from_hook(&hook("SubagentStart", json!({"agent_id": "old"})));
+        adapter.from_hook(&hook("SessionStart", json!({})));
+        assert!(
+            adapter
+                .from_hook(&hook("SubagentStop", json!({"agent_id": "old"})))
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn subagents_of_two_sessions_are_kept_apart() {
+        let mut adapter = ClaudeCodeAdapter::new();
+        adapter.from_hook(&hook("SubagentStart", json!({"agent_id": "a"})));
+        let other =
+            adapter.from_hook(&json!({"hook_event_name": "SubagentStart", "session_id": "c2", "agent_id": "a"}));
+        assert_eq!(other[0]["session"], "c2");
+        assert!(
+            adapter
+                .from_hook(&json!({"hook_event_name": "SubagentStop", "session_id": "c3", "agent_id": "a"}))
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn the_handback_of_a_subagent_makes_no_events() {
+        let mut adapter = ClaudeCodeAdapter::new();
+        adapter.from_hook(&hook("SubagentStart", json!({"agent_id": "ag1"})));
+        for name in ["PreToolUse", "PostToolUse", "PostToolUseFailure"] {
+            assert!(
+                adapter
+                    .from_hook(&hook(
+                        name,
+                        json!({"agent_id": "ag1", "tool_name": "SubagentHandback", "tool_use_id": "h"})
+                    ))
+                    .is_empty(),
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_permission_request_waits_at_once_and_the_later_notification_of_that_session_is_ignored() {
+        let mut adapter = ClaudeCodeAdapter::new();
+        let ask = adapter.from_hook(&hook(
+            "PermissionRequest",
+            json!({"tool_name": "Bash", "tool_input": {"command": "pytest -q"}}),
+        ));
+        assert_eq!(kinds(&ask), ["waiting_permission:main"]);
+        assert_eq!(
+            (ask[0]["tool"].clone(), ask[0]["target"].clone()),
+            (json!("Bash"), json!("pytest -q"))
+        );
+        assert_all_valid(&ask);
+        let late = json!({"message": "Claude needs your permission to use Bash"});
+        assert!(adapter.from_hook(&hook("Notification", late.clone())).is_empty());
+        let other = adapter
+            .from_hook(&json!({"hook_event_name": "Notification", "session_id": "c2", "message": late["message"]}));
+        assert_eq!(
+            kinds(&other),
+            ["waiting_permission:main"],
+            "a session that sends no PermissionRequest"
+        );
+        let sub = adapter.from_hook(&hook(
+            "PermissionRequest",
+            json!({"agent_id": "ag1", "tool_name": "Bash"}),
+        ));
+        assert_eq!(kinds(&sub), ["subagent_start:main", "waiting_permission:ag1"]);
+    }
+
+    #[test]
+    fn the_example_hook_session_maps_to_the_expected_events() {
+        let mut adapter = ClaudeCodeAdapter::new();
+        let events: Vec<Value> = HOOKS
+            .lines()
+            .filter(|line| !line.is_empty())
+            .flat_map(|line| adapter.from_hook(&serde_json::from_str(line).unwrap()))
+            .collect();
+        assert_all_valid(&events);
+        let summary: Vec<String> = events
+            .iter()
+            .map(|e| {
+                let kind = e["type"].as_str().unwrap();
+                let agent = e["agent"].as_str().unwrap();
+                match e.get("category") {
+                    Some(category) => format!("{kind}:{}:{agent}", category.as_str().unwrap()),
+                    None => format!("{kind}:{agent}"),
+                }
+            })
+            .collect();
+        assert_eq!(
+            summary,
+            [
+                "session_start:main",
+                "thinking:main",
+                "tool_start:search:main",
+                "tool_end:main",
+                "tool_start:read:main",
+                "tool_end:main",
+                "tool_start:write:main",
+                "tool_end:main",
+                "tool_start:exec:main",
+                "waiting_permission:main",
+                "tool_end:main",
+                "tool_start:exec:main",
+                "tool_end:main",
+                "tool_start:delegate:main",
+                "subagent_start:main",
+                "tool_start:web:agent-demo-1",
+                "tool_end:agent-demo-1",
+                "subagent_end:main",
+                "tool_end:main",
+                "tool_start:other:main",
+                "tool_end:main",
+                "done:main",
+            ]
+        );
     }
 
     #[test]
@@ -442,6 +702,7 @@ mod tests {
     }
 
     const TRANSCRIPT: &str = include_str!("../../../schema/examples/claude-code-transcript.jsonl");
+    const HOOKS: &str = include_str!("../../../schema/examples/claude-code-hooks.jsonl");
 
     #[test]
     fn transcript_replay_produces_a_valid_ordered_event_stream() {
@@ -521,6 +782,18 @@ mod tests {
         let line = r#"{"type":"user","sessionId":"s","timestamp":"2026-01-01T10:00:00Z","message":{"content":"hi"}}"#;
         let events = transcript_to_events(&format!("\u{feff}{line}\n"));
         assert_eq!(events.len(), 2, "a thinking event and the done event");
+    }
+
+    #[test]
+    fn transcript_replay_skips_the_handback_of_a_subagent() {
+        let text = [
+            r#"{"type":"user","sessionId":"s","timestamp":"2026-01-01T10:00:00Z","message":{"content":"hi"}}"#,
+            r#"{"type":"assistant","sessionId":"s","timestamp":"2026-01-01T10:00:00Z","message":{"content":[{"type":"tool_use","id":"h1","name":"SubagentHandback","input":{}}]}}"#,
+            r#"{"type":"user","sessionId":"s","timestamp":"2026-01-01T10:00:01Z","message":{"content":[{"type":"tool_result","tool_use_id":"h1"}]}}"#,
+        ]
+        .join("\n");
+        let kinds: Vec<_> = transcript_to_events(&text).iter().map(|e| e["type"].clone()).collect();
+        assert_eq!(kinds, [json!("thinking"), json!("done")]);
     }
 
     #[test]

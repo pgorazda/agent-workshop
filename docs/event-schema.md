@@ -35,6 +35,6 @@ Each framework has a cord colour on the penguin, on its number chip and on its c
 3. Ship a small forwarder for the agent (hook config, plugin or extension) that sends only the fields the adapter needs, and put it in `adapters/<framework>/`.
 4. Give the framework a cord colour in the app's director (`godot/src/core/director.gd`).
 
-The app logic does not change. To report subagent activity so it reaches the helper penguin, send `subagent_start` with an `id`, then use that same `id` as the `agent` of the subagent's own events (OpenCode does this).
+The app logic does not change. To report subagent activity so it reaches the helper penguin, send `subagent_start` with an `id`, then use that same `id` as the `agent` of the subagent's own events (OpenCode, Hermes and Claude Code do this).
 
 Keep `bridge/src/schema.rs` in step with the schema file. A test checks the enums.
