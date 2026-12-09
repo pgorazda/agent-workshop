@@ -19,7 +19,7 @@ Each hook posts its payload to the bridge with `curl`, with a 1 second timeout a
 
 What the hooks show:
 
-- **Subagents.** A hook that fires inside a subagent carries the subagent's `agent_id`. The bridge sends those calls as the subagent's own, so its helper penguin does the real work and the main penguin keeps doing the main agent's work. `SubagentStart` and `SubagentStop` bring the helper in and take it out. Several subagents can run at once, and a background subagent can go on after the turn ends.
+- **Subagents.** A hook that fires inside a subagent carries the subagent's `agent_id`. The bridge sends those calls as the subagent's own, so its helper penguin does the real work and the main penguin keeps doing the main agent's work. `SubagentStart` and `SubagentStop` bring the helper in and take it out. The helper first shows the calls that came before `SubagentStop`, so a short last call is not lost. Several subagents can run at once, and a background subagent can go on after the turn ends.
 - **Permission prompts.** `PermissionRequest` sends the penguin to the sign post when the prompt opens. Claude Code also sends a `Notification` about the prompt a few seconds later. The bridge ignores that notification in a session that sends `PermissionRequest`, and uses it in a session that does not.
 - **Hooks added later.** If you merged the hooks before `SubagentStart` and `PermissionRequest` were in the example, merge them again. Without `SubagentStart`, a helper comes in at the subagent's first call. Without `PermissionRequest`, the penguin goes to the sign post only when the notification comes.
 

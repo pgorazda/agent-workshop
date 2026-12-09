@@ -101,6 +101,52 @@ func test_a_subagent_start_makes_a_helper_that_goes_after_subagent_end() -> void
 	assert_eq(director.penguin_count(), 1)
 
 
+## Runs until the helper of `sub1` is gone, and returns the activities and stations it had on the way, each once in order.
+func _helper_path_until_gone() -> Array:
+	var helper: RefCounted = director.helpers()[0]
+	var path: Array = []
+	Trace.run_until(director, clock, func() -> bool:
+		var step: String = "%s:%s" % [helper.activity, helper.station]
+		if path.is_empty() or path[path.size() - 1] != step:
+			path.append(step)
+		return director.helpers().is_empty())
+	return path
+
+
+## The first index in `path` (see `_helper_path_until_gone`) with this activity, or -1.
+func _index_of_activity(path: Array, activity: String) -> int:
+	for i in path.size():
+		if str(path[i]).begins_with(activity + ":"):
+			return i
+	return -1
+
+
+func test_a_helper_shows_its_last_call_before_it_goes() -> void:
+	# The subagent stops while the helper still walks to the bookshelf: it gets there and works before it vanishes.
+	director.handle_event(Trace.ev("subagent_start", {"id": "sub1"}))
+	director.handle_event(Trace.tool_start("read", "a.py", "r1", "sub1"))
+	director.handle_event(Trace.tool_end(true, "r1", "sub1"))
+	director.handle_event(Trace.ev("subagent_end", {"id": "sub1"}))
+	var path: Array = _helper_path_until_gone()
+	assert_true(director.helpers().is_empty(), "the helper goes in the end")
+	assert_has(path, "work:read", "it works at the bookshelf")
+	assert_gt(_index_of_activity(path, "vanish"), path.find("work:read"), "and vanishes after that")
+
+
+func test_a_helper_shows_its_failure_before_it_goes() -> void:
+	director.handle_event(Trace.ev("subagent_start", {"id": "sub1"}))
+	director.handle_event(Trace.tool_start("exec", "make", "x1", "sub1"))
+	var helper: RefCounted = director.helpers()[0]
+	Trace.run_until(director, clock, func() -> bool: return helper.activity == "work" and helper.station == "exec")
+	director.handle_event(Trace.tool_end(false, "x1", "sub1"))
+	director.handle_event(Trace.ev("subagent_end", {"id": "sub1"}))
+	var path: Array = _helper_path_until_gone()
+	assert_true(director.helpers().is_empty(), "the helper goes in the end")
+	var flop: int = _index_of_activity(path, "flop")
+	assert_gt(flop, -1, "it flops")
+	assert_gt(_index_of_activity(path, "vanish"), flop, "and vanishes after that")
+
+
 func test_a_subagents_own_events_go_to_its_helper() -> void:
 	director.handle_event(Trace.ev("subagent_start", {"id": "sub1"}))
 	director.handle_event(Trace.tool_start("read", "a.py", "r1", "sub1"))

@@ -5,8 +5,9 @@ extends RefCounted
 ##   * the `hello` greeting of the bridge is not an event and is ignored;
 ##   * the first event of an agent makes its penguin. The director has a limit on penguins (`limit`, 12 by default). An agent
 ##     over the limit gets no penguin and its events are dropped (`dropped_agents` counts them);
-##   * a `subagent_start` makes a helper, and the helper goes after `subagent_end`. The helper is keyed by the framework,
-##     the session and the subagent id (the `id` of the event). Events that carry this id as their `agent` go to the helper;
+##   * a `subagent_start` makes a helper, and the helper goes after `subagent_end`, once it has shown the calls that came
+##     before it. The helper is keyed by the framework, the session and the subagent id (the `id` of the event). Events that
+##     carry this id as their `agent` go to the helper;
 ##   * the cap cord comes from the framework (`cord_of`);
 ##   * a queue that is too long is cut by the backlog rule (`backlog.gd`).
 ##
@@ -402,7 +403,8 @@ func _end_helper(event: RefCounted) -> bool:
 	var helper: Variant = _by_key.get(key_of(event.framework, event.session, event.id))
 	if helper == null or not helper.is_helper:
 		return false
-	helper.finish(world_of(helper.arena))
+	# The end waits in the helper's queue: the helper first shows the calls that came before it, then vanishes.
+	helper.enqueue(event, world_of(helper.arena))
 	activity_log.helper_ended(helper.key, _now)
 	routed += 1
 	var parent: Variant = _by_key.get(helper.parent_key)

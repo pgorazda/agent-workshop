@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 /// 2026-01-01T10:00:00Z, the time of the example sessions.
 const FIRST_TS: i64 = 1_767_261_600_000;
 
-pub const NAMES: [&str; 4] = ["claude-code", "hermes", "opencode", "pi"];
+pub const NAMES: [&str; 5] = ["claude-code", "claude-code-subagents", "hermes", "opencode", "pi"];
 
 /// The root of the repository.
 pub fn repo_root() -> PathBuf {
@@ -44,6 +44,11 @@ fn raw_events(name: &str) -> Vec<Value> {
             let path = repo_root().join("schema/examples/claude-code-transcript.jsonl");
             transcript_to_events(&std::fs::read_to_string(path).expect("the transcript"))
         }
+        // Live hooks of a session in which two subagents work at the same time.
+        "claude-code-subagents" => lines("claude-code-hooks-subagents.jsonl")
+            .iter()
+            .flat_map(|p| adapters.map("claude-code", p).unwrap())
+            .collect(),
         "hermes" => lines("hermes-hooks.jsonl")
             .iter()
             .flat_map(|p| adapters.map("hermes", p).unwrap())

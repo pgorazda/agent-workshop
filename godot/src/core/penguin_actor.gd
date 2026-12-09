@@ -63,6 +63,8 @@ const STAGE_OFFSETS: Array[Vector2] = [
 
 ## The segments that a `waiting_permission` event may cut (it takes the penguin at once, as an approval takes the focus).
 const CUTTABLE: Array[String] = ["walk", "work", "queue", "think", "idle"]
+## The segments that a helper shows to the end before its `subagent_end` takes it away: a failure, and the answer to a prompt.
+const SHOWN_BEFORE_END: Array[String] = ["flop", "approve"]
 
 # ---- what the view reads
 var key: String = ""
@@ -146,7 +148,8 @@ func enqueue(event: RefCounted, world: RefCounted) -> void:
 	last_event_time = world.now
 
 
-## The helper's subagent ended: it vanishes with a puff. The director removes it afterwards (`gone`).
+## The helper vanishes with a puff, at once. The director removes it afterwards (`gone`). The `subagent_end` of the helper
+## comes through its queue (see `_can_take`), so that the helper first shows the calls that came before it.
 func finish(world: RefCounted) -> void:
 	queue.clear()
 	_release_station(world)
@@ -240,6 +243,14 @@ func _can_take() -> bool:
 	if _segs.is_empty():
 		return true
 	var front: RefCounted = queue[0]
+	if front.type == "subagent_end" and _task.is_empty() and not _asking:
+		# The helper has no call left to show: it goes now, unless it shows a failure or an answer.
+		var showing: bool = false
+		for segment in _segs:
+			if SHOWN_BEFORE_END.has(segment["kind"]):
+				showing = true
+		if not showing:
+			return true
 	if front.type == "waiting_permission" and not _asking:
 		var all_cuttable: bool = true
 		for segment in _segs:
@@ -301,7 +312,10 @@ func _consume(event: RefCounted, world: RefCounted) -> void:
 			status = "STOP"
 		"error":
 			_flop_here(world, false)
-		"session_start", "subagent_start", "subagent_end":
+		"subagent_end":
+			if is_helper:
+				finish(world)
+		"session_start", "subagent_start":
 			pass
 		_:
 			_start_generic(world)

@@ -5,6 +5,7 @@ extends RefCounted
 ## queue. When a queue is longer than LIMIT events, this rule drops the oldest events that no longer matter and keeps:
 ##   * the last KEEP_LAST events,
 ##   * every `done` event,
+##   * a `subagent_end`: a helper goes only when it takes it,
 ##   * a prompt for a permission that is still open (no later call or end of a turn in the queue),
 ##   * a call that is still open (a `tool_start` without its `tool_end`).
 ## What it drops: finished calls (the `tool_start` and its `tool_end`, always together), `thinking` events,
@@ -45,12 +46,12 @@ static func trim(queue: Array, limit: int = LIMIT, keep_last: int = KEEP_LAST) -
 					units.append([i, pair_end[i]])
 			"tool_end":
 				pass # a part of a pair, or an end with no start: it stays with its start
-			"done", "stopped":
+			"done", "stopped", "subagent_end":
 				pass
 			"waiting_permission":
 				if _is_answered(queue, i):
 					units.append([i])
-			"thinking", "error", "session_start", "subagent_start", "subagent_end":
+			"thinking", "error", "session_start", "subagent_start":
 				units.append([i])
 			_:
 				if not KNOWN_TYPES.has(event.type):
