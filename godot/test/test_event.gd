@@ -4,7 +4,7 @@ extends GutTest
 
 const Event := preload("res://src/core/event.gd")
 
-const FIXTURE_NAMES: Array[String] = ["claude-code", "hermes", "opencode", "pi"]
+const FIXTURE_NAMES: Array[String] = ["claude-code", "claude-code-subagents", "hermes", "opencode", "pi"]
 
 
 func _fixture_lines(example: String) -> PackedStringArray:

@@ -94,3 +94,11 @@ func test_it_stops_when_the_queue_is_short_enough() -> void:
 	Backlog.trim(queue, 28, 6)
 	assert_eq(queue.size(), 28, "30 events and a limit of 28: one pair goes, and no more")
 	assert_eq(before - queue.size(), 2)
+
+
+func test_the_end_of_a_subagent_stays() -> void:
+	# a helper goes only when it takes its `subagent_end`: without it, the helper would stay for ever
+	var queue: Array = [Trace.ev("subagent_end", {"id": "sub1"})]
+	queue.append_array(_calls(20))
+	Backlog.trim(queue, 10, 4)
+	assert_eq((queue[0] as RefCounted).type, "subagent_end")

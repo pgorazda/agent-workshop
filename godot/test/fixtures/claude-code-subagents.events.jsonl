@@ -1,0 +1,21 @@
+{"ts":1767261600000,"v":1,"framework":"claude-code","session":"demo-subagents-1","agent":"main","type":"session_start"}
+{"ts":1767261600500,"v":1,"framework":"claude-code","session":"demo-subagents-1","agent":"main","type":"thinking"}
+{"ts":1767261601000,"v":1,"framework":"claude-code","session":"demo-subagents-1","agent":"main","type":"tool_start","id":"toolu_s1","tool":"Task","category":"delegate","target":"Read the build script"}
+{"ts":1767261601500,"v":1,"framework":"claude-code","session":"demo-subagents-1","agent":"main","type":"subagent_start","id":"agent-reader"}
+{"ts":1767261602000,"v":1,"framework":"claude-code","session":"demo-subagents-1","agent":"main","type":"tool_start","id":"toolu_s2","tool":"Task","category":"delegate","target":"Time the build"}
+{"ts":1767261602500,"v":1,"framework":"claude-code","session":"demo-subagents-1","agent":"main","type":"subagent_start","id":"agent-timer"}
+{"ts":1767261603000,"v":1,"framework":"claude-code","session":"demo-subagents-1","agent":"main","type":"tool_end","id":"toolu_s2","tool":"Task","ok":true}
+{"ts":1767261603500,"v":1,"framework":"claude-code","session":"demo-subagents-1","agent":"agent-reader","type":"tool_start","id":"toolu_s3","tool":"Read","category":"read","target":"build.sh"}
+{"ts":1767261604000,"v":1,"framework":"claude-code","session":"demo-subagents-1","agent":"agent-timer","type":"tool_start","id":"toolu_s4","tool":"Grep","category":"search","target":"sleep"}
+{"ts":1767261604500,"v":1,"framework":"claude-code","session":"demo-subagents-1","agent":"agent-reader","type":"tool_end","id":"toolu_s3","tool":"Read","ok":true}
+{"ts":1767261605000,"v":1,"framework":"claude-code","session":"demo-subagents-1","agent":"agent-timer","type":"tool_end","id":"toolu_s4","tool":"Grep","ok":true}
+{"ts":1767261605500,"v":1,"framework":"claude-code","session":"demo-subagents-1","agent":"agent-timer","type":"tool_start","id":"toolu_s5","tool":"Bash","category":"exec","target":"time ./build.sh"}
+{"ts":1767261606000,"v":1,"framework":"claude-code","session":"demo-subagents-1","agent":"main","type":"subagent_end","id":"agent-reader"}
+{"ts":1767261606500,"v":1,"framework":"claude-code","session":"demo-subagents-1","agent":"main","type":"tool_end","id":"toolu_s1","tool":"Task","ok":true}
+{"ts":1767261607000,"v":1,"framework":"claude-code","session":"demo-subagents-1","agent":"main","type":"tool_start","id":"toolu_s7","tool":"Edit","category":"write","target":"build.sh"}
+{"ts":1767261607500,"v":1,"framework":"claude-code","session":"demo-subagents-1","agent":"main","type":"tool_end","id":"toolu_s7","tool":"Edit","ok":true}
+{"ts":1767261608000,"v":1,"framework":"claude-code","session":"demo-subagents-1","agent":"main","type":"done"}
+{"ts":1767261608500,"v":1,"framework":"claude-code","session":"demo-subagents-1","agent":"agent-timer","type":"tool_end","id":"toolu_s5","tool":"Bash","ok":false,"error":"Command exited with non-zero status code 2"}
+{"ts":1767261609000,"v":1,"framework":"claude-code","session":"demo-subagents-1","agent":"agent-timer","type":"tool_start","id":"toolu_s8","tool":"WebFetch","category":"web","target":"https://example.com/make-docs"}
+{"ts":1767261609500,"v":1,"framework":"claude-code","session":"demo-subagents-1","agent":"agent-timer","type":"tool_end","id":"toolu_s8","tool":"WebFetch","ok":true}
+{"ts":1767261610000,"v":1,"framework":"claude-code","session":"demo-subagents-1","agent":"main","type":"subagent_end","id":"agent-timer"}

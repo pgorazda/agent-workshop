@@ -653,6 +653,65 @@ mod tests {
     }
 
     #[test]
+    fn the_example_with_two_subagents_at_once_keeps_each_ones_calls_on_its_own_helper() {
+        let mut adapter = ClaudeCodeAdapter::new();
+        let events: Vec<Value> = SUBAGENT_HOOKS
+            .lines()
+            .filter(|line| !line.is_empty())
+            .flat_map(|line| adapter.from_hook(&serde_json::from_str(line).unwrap()))
+            .collect();
+        assert_all_valid(&events);
+        let summary: Vec<String> = events
+            .iter()
+            .map(|e| {
+                let kind = e["type"].as_str().unwrap();
+                let agent = e["agent"].as_str().unwrap();
+                match (e.get("category"), kind) {
+                    (Some(category), _) => format!("{kind}:{}:{agent}", category.as_str().unwrap()),
+                    (None, "subagent_start" | "subagent_end") => {
+                        format!("{kind}:{agent}:{}", e["id"].as_str().unwrap())
+                    }
+                    (None, _) => format!("{kind}:{agent}"),
+                }
+            })
+            .collect();
+        assert_eq!(
+            summary,
+            [
+                "session_start:main",
+                "thinking:main",
+                "tool_start:delegate:main",
+                "subagent_start:main:agent-reader",
+                "tool_start:delegate:main",
+                "subagent_start:main:agent-timer",
+                "tool_end:main",
+                "tool_start:read:agent-reader",
+                "tool_start:search:agent-timer",
+                "tool_end:agent-reader",
+                "tool_end:agent-timer",
+                "tool_start:exec:agent-timer",
+                // The subagent that was opened first stops first: its own helper goes.
+                "subagent_end:main:agent-reader",
+                "tool_end:main",
+                "tool_start:write:main",
+                "tool_end:main",
+                // The main turn ends while the background subagent still works.
+                "done:main",
+                "tool_end:agent-timer",
+                "tool_start:web:agent-timer",
+                "tool_end:agent-timer",
+                "subagent_end:main:agent-timer",
+            ]
+        );
+        let failed: Vec<_> = events
+            .iter()
+            .filter(|e| e["type"] == "tool_end" && e["ok"] == false)
+            .map(|e| (e["agent"].clone(), e["id"].clone()))
+            .collect();
+        assert_eq!(failed, [(json!("agent-timer"), json!("toolu_s5"))]);
+    }
+
+    #[test]
     fn a_notification_about_permission_waits_and_other_notifications_are_ignored() {
         let mut adapter = ClaudeCodeAdapter::new();
         let ask = adapter.from_hook(&hook(
@@ -703,6 +762,7 @@ mod tests {
 
     const TRANSCRIPT: &str = include_str!("../../../schema/examples/claude-code-transcript.jsonl");
     const HOOKS: &str = include_str!("../../../schema/examples/claude-code-hooks.jsonl");
+    const SUBAGENT_HOOKS: &str = include_str!("../../../schema/examples/claude-code-hooks-subagents.jsonl");
 
     #[test]
     fn transcript_replay_produces_a_valid_ordered_event_stream() {
