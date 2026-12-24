@@ -81,7 +81,7 @@ thiserror-impl 2.0.21: MIT OR Apache-2.0 (https://github.com/dtolnay/thiserror)
 time 0.3.55: MIT OR Apache-2.0 (https://github.com/time-rs/time)
 time-core 0.1.9: MIT OR Apache-2.0 (https://github.com/time-rs/time)
 time-macros 0.2.32: MIT OR Apache-2.0 (https://github.com/time-rs/time)
-tokio 1.54.1: MIT (https://github.com/tokio-rs/tokio)
+tokio 1.54.2: MIT (https://github.com/tokio-rs/tokio)
 tokio-macros 2.7.2: MIT (https://github.com/tokio-rs/tokio)
 tokio-tungstenite 0.29.0: MIT (https://github.com/snapview/tokio-tungstenite)
 tokio-tungstenite 0.30.0: MIT (https://github.com/snapview/tokio-tungstenite)
@@ -5280,7 +5280,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-Used by: tokio 1.54.1
+Used by: tokio 1.54.2
 
 MIT License
 
