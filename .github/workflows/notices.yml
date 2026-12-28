@@ -1,0 +1,136 @@
+# Writes bridge/THIRD-PARTY-NOTICES.txt again on the branch of a pull request and commits it there. Start it by hand when a
+# Dependabot update of the bridge fails with "THIRD-PARTY-NOTICES.txt is out of date": Dependabot changes Cargo.lock only.
+#
+#   Actions > Notices > Run workflow > the number of the pull request
+#   gh workflow run notices.yml -f pr=52
+#
+# Then open the pull request and choose "Approve workflows to run": GitHub holds the CI of a commit that a workflow made until
+# somebody with write access approves it.
+#
+# No code of the branch runs here, because a run on main could write to the caches that main uses. The script is the one of main,
+# and only Cargo.toml, Cargo.lock and the notices come from the branch, as data. A pull request that changes
+# bridge/tools/notices.mjs needs `mise run notices` instead.
+
+name: Notices
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: The number of the pull request (its branch must be in this repository)
+        required: true
+        type: string
+
+concurrency:
+  group: notices-${{ inputs.pr }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    name: Write the notices
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      branch: ${{ steps.pr.outputs.branch }}
+      sha: ${{ steps.pr.outputs.sha }}
+      changed: ${{ steps.notices.outputs.changed }}
+    steps:
+      - name: Find the branch of the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ inputs.pr }}
+        run: |
+          if ! [[ "$PR" =~ ^[0-9]+$ ]]; then
+            echo "::error::Give the number of the pull request, for example 52."
+            exit 1
+          fi
+          json="$(gh pr view "$PR" --json state,isCrossRepository,headRefName,headRefOid)"
+          if [ "$(jq -r .state <<< "$json")" != "OPEN" ]; then
+            echo "::error::Pull request $PR is not open."
+            exit 1
+          fi
+          if [ "$(jq -r .isCrossRepository <<< "$json")" != "false" ]; then
+            echo "::error::Pull request $PR comes from a fork. Its author must run: mise run notices"
+            exit 1
+          fi
+          jq -r '"branch=\(.headRefName)", "sha=\(.headRefOid)"' <<< "$json" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Read the dependencies and the notices of the branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          for file in Cargo.toml Cargo.lock THIRD-PARTY-NOTICES.txt; do
+            gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/contents/bridge/$file?ref=$SHA" > "bridge/$file"
+          done
+          cp bridge/THIRD-PARTY-NOTICES.txt "$RUNNER_TEMP/before.txt"
+      - run: cargo fetch --locked
+        working-directory: bridge
+      - name: Write the notices
+        id: notices
+        run: |
+          node bridge/tools/notices.mjs
+          if cmp -s "$RUNNER_TEMP/before.txt" bridge/THIRD-PARTY-NOTICES.txt; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::The notices are up to date. There is nothing to commit."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.notices.outputs.changed == 'true'
+        with:
+          name: notices
+          path: bridge/THIRD-PARTY-NOTICES.txt
+          if-no-files-found: error
+          retention-days: 1
+
+  commit:
+    name: Commit the notices
+    needs: generate
+    if: needs.generate.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: notices
+          path: notices
+      # The API makes a signed commit. It refuses when the branch has moved since the first job read it (expectedHeadOid).
+      - name: Commit the file to the branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr }}
+          BRANCH: ${{ needs.generate.outputs.branch }}
+          SHA: ${{ needs.generate.outputs.sha }}
+        run: |
+          base64 -w 0 notices/THIRD-PARTY-NOTICES.txt > notices.b64
+          jq -n --arg repo "$GITHUB_REPOSITORY" --arg branch "$BRANCH" --arg sha "$SHA" --rawfile contents notices.b64 '{
+            query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { url } } }",
+            variables: { input: {
+              branch: { repositoryNameWithOwner: $repo, branchName: $branch },
+              expectedHeadOid: $sha,
+              message: { headline: "Update the third-party notices" },
+              fileChanges: { additions: [{ path: "bridge/THIRD-PARTY-NOTICES.txt", contents: $contents }] }
+            } }
+          }' > request.json
+          url="$(gh api graphql --input request.json --jq .data.createCommitOnBranch.commit.url)"
+          {
+            echo "Committed the notices: $url"
+            echo
+            echo "Now open $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/pull/$PR and choose **Approve workflows to run**."
+          } >> "$GITHUB_STEP_SUMMARY"

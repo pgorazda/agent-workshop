@@ -54,7 +54,7 @@ The `godot/` commands need `GODOT`. The tests that start the bridge build it wit
 
 ## Third-party notices
 
-The archives of the bridge and of the app carry `THIRD-PARTY-NOTICES.txt`, as the licenses of the parts they contain ask. `bridge/THIRD-PARTY-NOTICES.txt` is made from `Cargo.lock` by `mise run notices`, and CI fails when it is out of date. `godot/THIRD-PARTY-NOTICES.txt` is made by the Godot engine itself, for the pinned version. Make it again when `GODOT_VERSION` changes:
+The archives of the bridge and of the app carry `THIRD-PARTY-NOTICES.txt`, as the licenses of the parts they contain ask. `bridge/THIRD-PARTY-NOTICES.txt` is made from `Cargo.lock` by `mise run notices`, and CI fails when it is out of date. Dependabot does not write it. For a Dependabot update of the bridge, a maintainer starts the workflow "Notices" with the number of the pull request (`gh workflow run notices.yml -f pr=<number>`): it commits the file to the branch. Then choose "Approve workflows to run" on the pull request, because GitHub holds the CI of a commit that a workflow made. `godot/THIRD-PARTY-NOTICES.txt` is made by the Godot engine itself, for the pinned version. Make it again when `GODOT_VERSION` changes:
 
 ```bash
 cd godot && "$GODOT" --headless --path . -s res://tools/licenses.gd -- --out=THIRD-PARTY-NOTICES.txt
