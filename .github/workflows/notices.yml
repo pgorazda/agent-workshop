@@ -7,7 +7,9 @@
 # Then open the pull request and choose "Approve workflows to run": GitHub holds the CI of a commit that a workflow made until
 # somebody with write access approves it.
 #
-# The job that runs the code of the branch can only read. The job that can write runs no code of the branch: it commits one file.
+# No code of the branch runs here, because a run on main could write to the caches that main uses. The script is the one of main,
+# and only Cargo.toml, Cargo.lock and the notices come from the branch, as data. A pull request that changes
+# bridge/tools/notices.mjs needs `mise run notices` instead.
 
 name: Notices
 
@@ -62,23 +64,30 @@ jobs:
           jq -r '"branch=\(.headRefName)", "sha=\(.headRefOid)"' <<< "$json" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ steps.pr.outputs.sha }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+      - name: Read the dependencies and the notices of the branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          for file in Cargo.toml Cargo.lock THIRD-PARTY-NOTICES.txt; do
+            gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/contents/bridge/$file?ref=$SHA" > "bridge/$file"
+          done
+          cp bridge/THIRD-PARTY-NOTICES.txt "$RUNNER_TEMP/before.txt"
       - run: cargo fetch --locked
         working-directory: bridge
       - name: Write the notices
         id: notices
         run: |
           node bridge/tools/notices.mjs
-          if git diff --quiet -- bridge/THIRD-PARTY-NOTICES.txt; then
+          if cmp -s "$RUNNER_TEMP/before.txt" bridge/THIRD-PARTY-NOTICES.txt; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "::notice::The notices are up to date. There is nothing to commit."
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
-            git diff --stat -- bridge/THIRD-PARTY-NOTICES.txt
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.notices.outputs.changed == 'true'
