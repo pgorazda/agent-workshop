@@ -23,7 +23,7 @@ cd godot && npm test                   # the GDScript check (warnings are errors
 
 ## Files made from other files
 
-- `Cargo.lock` changes: run `mise run notices` (CI fails when `bridge/THIRD-PARTY-NOTICES.txt` is out of date).
+- `Cargo.lock` changes: run `mise run notices` (CI fails when `bridge/THIRD-PARTY-NOTICES.txt` is out of date). For a Dependabot pull request, the maintainer can start the workflow `notices.yml` instead.
 - `schema/examples/` or an adapter changes: run `cd bridge && cargo run --example fixtures` to make `godot/test/fixtures/` again.
 - `godot/GODOT_VERSION` changes: make `godot/THIRD-PARTY-NOTICES.txt` again (command in `CONTRIBUTING.md`).
 - A version bump: `node godot/tools/version.mjs bump <x.y.z>`, never by hand. See `docs/releasing.md`.
